@@ -1,8 +1,7 @@
 import UIKit
 import AVFoundation
-import Photos
 
-/// Shows the camera behind the page and records takes, which are saved to Photos.
+/// Shows the camera behind the page and records takes, which are kept in the app (see Takes).
 /// Its microphone audio also feeds speech recognition while it runs, so there is only ever one microphone user.
 final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     private let emit: ([String: Any]) -> Void
@@ -205,23 +204,18 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
                 self.emit(["type": "recSaved", "ok": false, "message": "The take could not be written (\(writer.error?.localizedDescription ?? "unknown error"))."])
                 return
             }
-            self.saveToPhotos(url, seconds: seconds.isFinite ? seconds : 0)
+            self.keepTake(url, seconds: seconds.isFinite ? seconds : 0)
         }
     }
 
-    private func saveToPhotos(_ url: URL, seconds: Double) {
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            guard status == .authorized || status == .limited else {
-                self.emit(["type": "recSaved", "ok": false, "message": "Photos access is off, so the take could not be saved. Turn it on in Settings, Self-Tape Reader, Photos."])
-                return
-            }
-            PHPhotoLibrary.shared().performChanges({
-                PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
-            }) { ok, error in
-                try? FileManager.default.removeItem(at: url)
-                self.emit(["type": "recSaved", "ok": ok, "dur": seconds,
-                           "message": ok ? "" : "The take could not be saved to Photos (\(error?.localizedDescription ?? "unknown error"))."])
-            }
+    private func keepTake(_ tmp: URL, seconds: Double) {
+        guard let url = Takes.keep(tmp) else {
+            emit(["type": "recSaved", "ok": false, "message": "The take could not be saved on the iPhone. Is it out of space?"])
+            return
+        }
+        Takes.thumbnail(url) { thumb in
+            self.emit(["type": "recSaved", "ok": true, "file": url.lastPathComponent, "dur": seconds,
+                       "size": Takes.size(url), "thumb": thumb])
         }
     }
 

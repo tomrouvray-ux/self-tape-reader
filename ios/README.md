@@ -21,7 +21,7 @@ It costs nothing. You put it on your own iPhone from your Mac with your normal A
    - The first time, the iPhone needs **Developer Mode**: on the iPhone go to **Settings → Privacy & Security → Developer Mode**, turn it on and let it restart. (The option only appears after the iPhone has been plugged into Xcode once.)
 6. **Choose the iPhone and run.** At the top of the Xcode window, click the device name and choose your iPhone. Press the **▶ Run** button (or Cmd-R).
 7. **Trust yourself on the iPhone.** The first time, the iPhone says *Untrusted Developer*. Go to **Settings → General → VPN & Device Management**, tap your Apple ID and tap **Trust**. Open the app again.
-8. Allow the microphone, speech recognition and camera when the app asks, and allow it to add to Photos the first time you save a take.
+8. Allow the microphone, speech recognition and camera when the app asks.
 
 ## Every 7 days
 
@@ -31,7 +31,7 @@ When the app stops opening, plug the iPhone in, open **SelfTapeReader.swiftpm** 
 
 - The app shows the live website, so updates to the reader arrive by themselves. You only need Xcode again for the 7-day refresh or if the iPhone part itself changes.
 - The app keeps its own scripts, separate from Safari. Import your sides again, or use **Copy for another device** on the Script tab of the website and **Paste text instead** in the app.
-- Takes go straight into **Photos**.
+- Takes stay in the app's **Takes** list on the Record tab, with Play, Save, Best and Delete. **Save** opens the share sheet: **Save Video** puts it in Photos, and Files, Mail and AirDrop work too. Deleting the app deletes takes you haven't saved.
 - For more natural reader voices, download an Enhanced or Premium voice on the iPhone in **Settings → Accessibility → Spoken Content → Voices**, then reopen the app.
 - It needs an internet connection the first time it opens.
 
@@ -41,8 +41,9 @@ When the app stops opening, plug the iPhone in, open **SelfTapeReader.swiftpm** 
 
 | Page sends | App does | App replies via `window.__nativeEmit` |
 |---|---|---|
-| `srStart {id, lang}` / `srStop {id}` | `SpeechEngine`: SFSpeechRecognizer, on-device where possible, restarted automatically | `srStart`, `srResult {id, i, text, final}`, `srEnd`, `srError` |
+| `srStart {id, lang}` / `srStop {id}` / `srContext {id, text}` | `SpeechEngine`: SFSpeechRecognizer (Apple's servers when online, on-device when not), restarted automatically; `srContext` starts a fresh recognition primed with the next line's words | `srStart`, `srResult {id, i, text, final}`, `srEnd`, `srError` |
 | `voices`, `speak {id, text, voice, lang, rate, volume}`, `playClip {id, data}`, `stopSpeech` | `VoiceEngine`: AVSpeechSynthesizer and AVAudioPlayer | `voices {list}`, `spoke {id}`, `clipDone {id}` |
-| `camStart {front, mirror}`, `camStop`, `camMirror {on}`, `recStart`, `recStop` | `CameraEngine`: AVCaptureSession preview behind the see-through page, AVAssetWriter to MP4, saved to Photos | `camReady`, `camError {message}`, `recSaved {ok, dur, message}` |
+| `camStart {front, mirror}`, `camStop`, `camMirror {on}`, `recStart`, `recStop` | `CameraEngine`: AVCaptureSession preview behind the see-through page, AVAssetWriter to MP4, kept in Documents/Takes | `camReady`, `camError {message}`, `recSaved {ok, file, dur, size, thumb, message}` |
+| `takePlay {file}`, `takeShare {file, name}`, `takeDelete {file}` | `Takes`: AVPlayerViewController, share sheet, delete | |
 
 While the camera runs, its microphone feeds speech recognition, so only one thing uses the microphone at a time. The page splits Apple's single growing transcript into phrases at pauses, so the cueing code sees results shaped like Chrome's.
