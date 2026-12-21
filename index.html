@@ -168,27 +168,40 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
 .linepill small { display: block; font: 600 10px/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: .1em; opacity: .85; }
 
 /* Record view: camera with the scene laid over it, nearest the lens. */
-.stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; max-height: calc(100vh - var(--top-h, 61px) - 140px); width: 100%; margin: 0 auto; }
-.stage.portrait { aspect-ratio: 9 / 16; max-width: min(100%, 460px); }
+.stage { position: fixed; inset: 0; z-index: 8; background: #000; overflow: hidden; }
 .stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage video.mirror { transform: scaleX(-1); }
 .stage .nocam { position: absolute; inset: 0; display: grid; place-items: center; color: #cfd4da; text-align: center; padding: 24px; font-size: 15px; }
-.cue { position: absolute; left: 0; right: 0; top: 0; padding: 14px 18px 26px; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.45) 70%, transparent); color: #fff; font-family: var(--font-script); pointer-events: none; }
-.cue .prevl { font-size: 13px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cue .curl { font-size: clamp(16px, 2.4vw, 22px); line-height: 1.35; margin-top: 4px; }
+.cue { position: absolute; left: 0; right: 0; top: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 30px max(18px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.45) 70%, transparent); color: #fff; font-family: var(--font-script); pointer-events: none; }
+.cue .prevl { font-size: 13px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 80px; }
+.cue .curl { font-size: clamp(16px, 2.4vw, 24px); line-height: 1.35; margin-top: 4px; max-width: 60ch; }
 .cue .who2 { font: 700 11px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; margin-right: 8px; padding: 3px 7px; border-radius: 4px; vertical-align: 3px; }
 .cue .who2.r { background: var(--reader); color: #fff; } .cue .who2.y { background: var(--you); color: #04211d; }
-.recdot { position: absolute; right: 14px; bottom: 14px; display: inline-flex; gap: 8px; align-items: center; background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; padding: 5px 12px; font: 600 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.recdot { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); display: inline-flex; gap: 8px; align-items: center; background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; padding: 5px 12px; font: 600 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 .recdot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #E5402F; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .2; } }
-.countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 700 120px/1 var(--font-ui); color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
-.recbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 14px 0; }
-.recbtn { width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--ink); background: var(--surface); display: grid; place-items: center; padding: 0; }
-.recbtn::after { content: ""; width: 52px; height: 52px; border-radius: 50%; background: #E5402F; transition: all .2s; }
+.countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 700 120px/1 var(--font-ui); color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.6); pointer-events: none; }
+.recbanner { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); width: min(92%, 520px); background: rgba(20,20,20,.88); color: #fff; border: 1px solid var(--warn); border-radius: 10px; padding: 12px 16px; font-size: 14px; }
+.recbar { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  padding: 30px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+.recbar .rb { display: flex; gap: 8px; flex-wrap: wrap; } .recbar .rb.end { justify-content: flex-end; }
+.ov { border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.45); color: #fff; border-radius: 99px; padding: 8px 14px; font-weight: 600; font-size: 14px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.recording .ov { opacity: .35; }
+.recbtn { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: rgba(0,0,0,.25); display: grid; place-items: center; padding: 0; }
+.recbtn::after { content: ""; width: 54px; height: 54px; border-radius: 50%; background: #E5402F; transition: all .2s; }
 .recbtn.on::after { width: 28px; height: 28px; border-radius: 6px; }
+.sheet { position: absolute; z-index: 2; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(110px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 200px); overflow: auto; background: var(--surface); color: var(--ink); border-radius: 12px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.sheet h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.sheet select { width: 100%; }
+.takesheet { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; width: min(760px, calc(100% - 32px)); }
+body.recmode { overflow: hidden; }
+body.recmode .top, body.recmode .dock { display: none !important; }
 .takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .take { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
-.take video { width: 100%; aspect-ratio: 16 / 9; background: #000; display: block; object-fit: contain; }
+.take video { width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; display: block; object-fit: contain; }
 .take .meta { padding: 8px 10px; font-size: 13px; }
 .take .meta b { display: block; font-size: 14px; }
 .take .acts { display: flex; gap: 6px; padding: 0 10px 10px; flex-wrap: wrap; }
@@ -353,26 +366,29 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
     </div>
   </section>
 
-  <!-- RECORD VIEW -->
+  <!-- RECORD VIEW: the camera fills the screen, controls float over it. -->
   <section id="view-rec" hidden>
-    <div style="max-width:1180px;margin:0 auto">
-      <div class="banner" id="recBanner" hidden></div>
-      <div class="stage" id="stage">
-        <video id="cam" playsinline autoplay muted class="mirror"></video>
-        <div class="nocam" id="nocam">Starting the camera…</div>
-        <div class="cue" id="cue"></div>
-        <div class="recdot" id="recTime" hidden>0:00</div>
-        <div class="countdown" id="countdown" hidden></div>
-      </div>
+    <div class="stage" id="stage">
+      <video id="cam" playsinline autoplay muted class="mirror"></video>
+      <div class="nocam" id="nocam">Starting the camera…</div>
+      <div class="cue" id="cue"></div>
+      <div class="recdot" id="recTime" hidden>0:00</div>
+      <div class="countdown" id="countdown" hidden></div>
+      <div class="recbanner" id="recBanner" hidden></div>
       <div class="recbar">
-        <select id="camPick" aria-label="Camera" style="max-width:22ch"></select>
-        <select id="micPick" aria-label="Microphone" style="max-width:22ch"></select>
-        <button class="recbtn" id="recBtn" aria-label="Record a take" title="Record a take"></button>
-        <label class="check" style="margin:0"><input type="checkbox" id="recMirror"> Mirror preview</label>
-        <label class="check" style="margin:0"><input type="checkbox" id="recFromTop"> Start from the top</label>
+        <div class="rb"><button class="ov" id="recClose" aria-label="Close the camera">✕ Close</button><button class="ov" id="takesBtn">Takes</button></div>
+        <button class="recbtn" id="recBtn" aria-label="Record a take" title="Record a take (Space)"></button>
+        <div class="rb end"><button class="ov" id="fsBtn" hidden>Full screen</button><button class="ov" id="recSetBtn">Settings</button></div>
       </div>
-      <p class="hint" style="text-align:center;margin-bottom:18px" id="recHint">Press record: a 3-second countdown, then the reader starts the scene and recording stops a moment after the last line. Hold the phone sideways for a landscape tape. Keep the reader volume low so casting hears you first.</p>
-      <div class="panel">
+      <div class="sheet" id="recSettings" hidden>
+        <h2>Camera settings</h2>
+        <div class="field"><label for="camPick">Camera</label><select id="camPick"></select></div>
+        <div class="field"><label for="micPick">Microphone</label><select id="micPick"></select></div>
+        <label class="check"><input type="checkbox" id="recMirror"> Mirror preview</label>
+        <label class="check"><input type="checkbox" id="recFromTop"> Start from the top</label>
+        <p class="hint" id="recHint">Press record: a 3-second countdown, then the reader starts the scene and recording stops a moment after the last line. Hold the phone sideways for a landscape tape. Keep the reader volume low so casting hears you first. The preview fills the screen, so its edges may be trimmed a little; the take keeps the full frame.</p>
+      </div>
+      <div class="sheet takesheet" id="takesSheet" hidden>
         <h2>Takes for this scene</h2>
         <div class="takes" id="takes"></div>
         <p class="hint" id="takesHint" style="margin-top:10px">Takes stay on this device. Use Save to put one in Photos or your Downloads.</p>
@@ -1630,6 +1646,8 @@ function stopCamera() {
   if (tape.recording) return;
   if (tape.stream) tape.stream.getTracks().forEach(t => t.stop());
   tape.stream = null; $('cam').srcObject = null;
+  if (tape.ac) { try { tape.ac.close(); } catch (e) {} tape.ac = tape.dest = tape.micNode = tape.micTrack = null; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 async function listDevices() {
   try {
@@ -1676,6 +1694,7 @@ function recordTake() {
   tape.mime = pickMime();
   if (tape.mime === null) { recBanner('This browser cannot record video. Use Safari on iPhone or Chrome on a computer.'); return; }
   unlockAudio();
+  recAudioSetup(); // start Web Audio on the tap itself, which iPhone requires
   if (run.active) pause();
   if (settings.mode === 'learn') setMode('tape');
   let n = 3; const cd = $('countdown'); cd.textContent = n; cd.hidden = false;
@@ -1686,11 +1705,53 @@ function recordTake() {
     beginTake();
   }, 1000);
 }
-function beginTake() {
+// The recorder never gets the microphone track itself. When the reader starts talking, the phone can
+// switch its audio over to playback and end or silence the microphone, and a recorder holding that track
+// stops dead. So the sound goes through Web Audio into a track of its own that never ends, and if the
+// microphone drops out it is fetched again and plugged back in while the camera keeps rolling.
+function recAudioSetup() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!tape.ac) {
+    tape.ac = new AC();
+    tape.dest = tape.ac.createMediaStreamDestination();
+    // A silent source keeps the track ticking even while no microphone is plugged in.
+    const g = tape.ac.createGain(); g.gain.value = 0; const o = tape.ac.createOscillator(); o.connect(g).connect(tape.dest); o.start();
+    tape.ac.onstatechange = () => { if (tape.recording && tape.ac.state !== 'running') tape.ac.resume().catch(() => {}); };
+  }
+  tape.ac.resume().catch(() => {});
+  plugMic(tape.stream.getAudioTracks()[0]);
+  return tape.dest.stream.getAudioTracks()[0];
+}
+function plugMic(track) {
+  if (!track || !tape.ac) return;
+  try { if (tape.micNode) tape.micNode.disconnect(); } catch (e) {}
+  tape.micTrack = track;
+  tape.micNode = tape.ac.createMediaStreamSource(new MediaStream([track]));
+  tape.micNode.connect(tape.dest);
+  track.onended = () => { if (tape.recording) setTimeout(remic, 300); };
+}
+async function remic() {
+  if (!tape.recording || (tape.micTrack && tape.micTrack.readyState === 'live')) return;
+  if (tape.remicAt && performance.now() - tape.remicAt < 2000) { setTimeout(remic, 2000); return; }
+  tape.remicAt = performance.now();
   try {
-    tape.recorder = new MediaRecorder(tape.stream, Object.assign({ videoBitsPerSecond: 8000000 }, tape.mime ? { mimeType: tape.mime } : {}));
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (settings.micId) audio.deviceId = settings.micId;
+    const s2 = await navigator.mediaDevices.getUserMedia({ audio });
+    if (!tape.recording) { s2.getTracks().forEach(t => t.stop()); return; }
+    plugMic(s2.getAudioTracks()[0]);
+    tape.ac.resume().catch(() => {});
+  } catch (e) {}
+}
+function beginTake() {
+  const video = tape.stream.getVideoTracks()[0];
+  const audio = recAudioSetup();
+  const stream = audio ? new MediaStream([video, audio]) : tape.stream;
+  try {
+    tape.recorder = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 8000000 }, tape.mime ? { mimeType: tape.mime } : {}));
   } catch (e) {
-    try { tape.recorder = new MediaRecorder(tape.stream); } catch (e2) { recBanner('Recording did not start (' + e2.message + ').'); return; }
+    try { tape.recorder = new MediaRecorder(stream); } catch (e2) { recBanner('Recording did not start (' + e2.message + ').'); return; }
   }
   tape.chunks = [];
   tape.recorder.ondataavailable = e => { if (e.data && e.data.size) tape.chunks.push(e.data); };
@@ -1698,10 +1759,15 @@ function beginTake() {
     const type = (tape.recorder && tape.recorder.mimeType) || tape.mime || 'video/webm';
     const blob = new Blob(tape.chunks, { type: type.split(';')[0] });
     tape.chunks = [];
+    // Stopped by the device rather than by you or the end of the scene: keep what was filmed and say so.
+    if (tape.recording) { stopTake(); recBanner('The device stopped the recording part way through. What was filmed up to then is saved under Takes.'); }
     if (blob.size) saveTake(blob, (performance.now() - tape.startAt) / 1000);
   };
+  tape.recorder.onerror = () => { if (tape.recording) stopTake(); };
+  video.onended = () => { if (tape.recording) { stopTake(); recBanner('The camera was switched off part way through. What was filmed up to then is saved under Takes.'); } };
   tape.recorder.start(1000);
   tape.recording = true; tape.startAt = performance.now();
+  $('stage').classList.add('recording'); $('recSettings').hidden = $('takesSheet').hidden = true;
   $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Stop recording');
   const t = $('recTime'); t.hidden = false; t.textContent = '0:00';
   tape.tick = setInterval(() => { t.textContent = fmtTime((performance.now() - tape.startAt) / 1000); }, 250);
@@ -1714,7 +1780,9 @@ function stopTake() {
   if (!tape.recording) return;
   tape.recording = false;
   if (run.active) pause();
-  clearInterval(tape.tick); $('recTime').hidden = true;
+  clearInterval(tape.tick); $('recTime').hidden = true; $('stage').classList.remove('recording');
+  // Hand back the microphone if it had to be fetched again during the take.
+  if (tape.micTrack && tape.stream && !tape.stream.getAudioTracks().includes(tape.micTrack)) { const t = tape.micTrack; setTimeout(() => t.stop(), 1500); }
   $('recBtn').classList.remove('on'); $('recBtn').setAttribute('aria-label', 'Record a take');
   try { tape.recorder.state !== 'inactive' && tape.recorder.stop(); } catch (e) {}
 }
@@ -1748,6 +1816,7 @@ function renderTakes() {
       <div class="acts"><button class="btn small" data-act="play">Play</button><button class="btn small" data-act="save">Save</button>
       <button class="btn small" data-act="best">${t.best ? 'Unmark' : 'Best'}</button><button class="btn small" data-act="del">Delete</button></div></div>`).join('')
     || '<p class="hint">No takes of this scene yet.</p>';
+  $('takesBtn').textContent = list.length ? `Takes (${list.length})` : 'Takes';
   $('takesHint').textContent = 'Takes stay on this device. Use Save to put one in Photos or your Downloads.' + (others ? ` ${others} take${others === 1 ? '' : 's'} of other scenes are kept with those scripts.` : '');
   $('takes').querySelectorAll('video[data-v]').forEach(async v => { const u = await takeURL(v.dataset.v); if (u) v.src = u + '#t=0.5'; });
 }
@@ -1773,6 +1842,15 @@ $('takes').addEventListener('click', async e => {
 });
 $('playClose').onclick = () => { $('playVid').pause(); $('playModal').hidden = true; };
 $('recBtn').onclick = recordTake;
+let lastView = 'run';
+$('recClose').onclick = () => showView(lastView === 'rec' ? 'run' : lastView);
+$('takesBtn').onclick = () => { $('recSettings').hidden = true; $('takesSheet').hidden = !$('takesSheet').hidden; };
+$('recSetBtn').onclick = () => { $('takesSheet').hidden = true; $('recSettings').hidden = !$('recSettings').hidden; };
+$('cam').onclick = () => { $('recSettings').hidden = $('takesSheet').hidden = true; };
+// On a computer, go properly full screen so the browser's own bars disappear too.
+$('fsBtn').hidden = !(document.fullscreenEnabled && !IOS);
+$('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); };
+document.addEventListener('fullscreenchange', () => { $('fsBtn').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 
 // ---------- Auditions ----------
 const STATUSES = [['seen', 'Auditioned'], ['waiting', 'Waiting to hear'], ['recalled', 'Recalled'], ['pencilled', 'Pencilled'], ['booked', 'Booked'], ['released', 'Not this time']];
@@ -1895,7 +1973,9 @@ function showView(v) {
   if (!['script', 'run', 'rec', 'aud'].includes(v)) v = 'run';
   const was = ['script', 'run', 'rec', 'aud'].find(k => !$('view-' + k).hidden);
   if (was === 'rec' && v !== 'rec') { if (tape.recording) stopTake(); cancelCountdown(); stopCamera(); }
+  if (was && was !== 'rec') lastView = was;
   for (const k of ['script', 'run', 'rec', 'aud']) { $('view-' + k).hidden = v !== k; $('tab-' + k).setAttribute('aria-selected', v === k); }
+  document.body.classList.toggle('recmode', v === 'rec');
   $('dock').hidden = v !== 'run';
   if ((v === 'script' || v === 'aud') && run.active) pause();
   if (v === 'run') renderPage();
@@ -1966,6 +2046,7 @@ document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('pasteModal').hidden || !$('audModal').hidden || !$('playModal').hidden) return;
   const inRec = !$('view-rec').hidden;
   if ($('view-run').hidden && !inRec) return;
+  if (e.key === 'Escape' && inRec) { if (!$('recSettings').hidden || !$('takesSheet').hidden) { $('recSettings').hidden = $('takesSheet').hidden = true; } else if (!tape.recording && !document.fullscreenElement) $('recClose').onclick(); return; }
   if (e.key === ' ') { e.preventDefault(); if (inRec) recordTake(); else run.active ? pause() : start(); }
   else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); $('lineBtn').onclick(); }
   else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
