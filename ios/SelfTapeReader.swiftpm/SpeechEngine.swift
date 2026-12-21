@@ -18,6 +18,10 @@ final class SpeechEngine {
     private var wanted = false
     private var engineRunning = false
     private var language = "en-GB"
+    /// Words of the line the actor is about to say, so recognition expects them.
+    private var hints: [String] = []
+    /// Quick failures with no words (usually no internet): after two, stay on the iPhone's own model.
+    private var quickFailures = 0
 
     /// Set by the camera while it is running: audio then arrives through `append(_:)`.
     var usesCameraAudio = false {
@@ -30,6 +34,8 @@ final class SpeechEngine {
 
     func start(id: Int, language: String) {
         endTask()
+        hints = []
+        quickFailures = 0
         currentId = id
         self.language = language
         index = 0
@@ -50,6 +56,28 @@ final class SpeechEngine {
                 }
             }
         }
+    }
+
+    /// The page says which line comes next: prime recognition with its words and start a fresh
+    /// recognition for it, so an earlier mishearing can't spill into this line.
+    func context(id: Int, text: String) {
+        guard id == currentId else { return }
+        var seen = Set<String>(), words: [String] = []
+        for w in text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }) {
+            let s = String(w)
+            if s.count > 1, seen.insert(s).inserted { words.append(s) }
+        }
+        let phrase = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail = phrase.split(separator: " ").suffix(4).joined(separator: " ")
+        hints = Array(([phrase, tail] + words).filter { !$0.isEmpty }.prefix(100))
+        guard wanted, recognizer != nil else { return }
+        let oldReq: SFSpeechAudioBufferRecognitionRequest?
+        lock.lock(); oldReq = request; lock.unlock()
+        let oldTask = task
+        index += 1
+        beginTask()          // the new request takes the audio from here on
+        oldReq?.endAudio()
+        oldTask?.cancel()
     }
 
     func stop(id: Int) {
@@ -84,20 +112,25 @@ final class SpeechEngine {
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.taskHint = .dictation
-        // On the iPhone itself where possible: faster, private, and no one-minute limit.
-        if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        // Let iOS use Apple's servers when online: they hear names and quick speech better than the
+        // on-device model. Each recognition is restarted per line, so the one-minute limit doesn't bite.
+        req.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition && quickFailures >= 2
         req.addsPunctuation = false
+        req.contextualStrings = hints
         lock.lock(); request = req; lock.unlock()
 
-        let myId = currentId, myIndex = index
+        let myId = currentId, myIndex = index, began = Date()
+        var heardAny = false
         task = recognizer.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
                 guard let self, self.wanted, self.currentId == myId, self.index == myIndex else { return }
                 if let result {
+                    heardAny = true
                     self.emit(["type": "srResult", "id": myId, "i": myIndex,
                                "text": result.bestTranscription.formattedString, "final": result.isFinal])
                     if result.isFinal { self.next(after: 0) }
                 } else if error != nil {
+                    if !heardAny && Date().timeIntervalSince(began) < 2 { self.quickFailures += 1 }
                     // Recognition gave up (silence, time limit, a hiccup): start a fresh one and carry on.
                     self.next(after: 0.25)
                 }

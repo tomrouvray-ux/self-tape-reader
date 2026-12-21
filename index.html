@@ -284,6 +284,7 @@ body.recmode .top, body.recmode .dock { display: none !important; }
             <span class="spacer"></span>
             <button class="btn small" id="sendCopy" title="Copy this script so you can paste it into the app on your iPhone or another computer">Copy for another device</button>
             <button class="btn small" id="sendFile" title="Save this script as a file you can AirDrop or put in iCloud Drive">Save as file</button>
+            <button class="btn small" id="delScript" title="Remove this script from the app" style="color:var(--miss)">Delete script</button>
             <button class="btn" id="logAud">Log audition</button>
             <button class="btn primary" id="goRehearse">Rehearse</button>
           </div>
@@ -511,6 +512,7 @@ if (NATIVE) {
     start() { srCur = this; this.results = []; this.nIdx = -1; this.skip = 0; native('srStart', { id: this.id, lang: this.lang }); }
     abort() { clearTimeout(this.pauseT); native('srStop', { id: this.id }); }
     stop() { this.abort(); }
+    context(text) { this.freeze(); native('srContext', { id: this.id, text }); }
     // Close the current phrase, so anything heard from now on lands in a new result.
     freeze() {
       const last = this.results[this.results.length - 1];
@@ -709,7 +711,34 @@ function lev1(a, b) {
   }
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
-function same(a, b) { return a === b || (a.length >= 5 && b.length >= 5 && lev1(a, b)); }
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+// Near misses count: one letter off for words of 4 or more letters, two for 7 or more.
+function same(a, b) {
+  if (a === b) return true;
+  if (a.length < 4 || b.length < 4) return false;
+  return Math.max(a.length, b.length) >= 7 ? lev(a, b) <= 2 : lev1(a, b);
+}
+// Recognisers often run the last words together or split them ("text you" heard as "texture").
+// Compare the line's last two words, letters only, with the last few words heard.
+function tailMatch(expected, heard) {
+  if (!heard.length || expected.length < 2) return false;
+  const e = expected.slice(-2).join('');
+  for (let k = 1; k <= Math.min(4, heard.length); k++) {
+    const h = heard.slice(-k).join('');
+    if (Math.abs(h.length - e.length) > Math.max(3, e.length * 0.4)) continue;
+    if (1 - lev(e, h) / Math.max(e.length, h.length) >= 0.7) return true;
+  }
+  return false;
+}
 
 // LCS alignment. Returns {ops:[{w, kind:'ok'|'miss'|'extra'}], matched, coverage}
 function align(expected, heard) {
@@ -1275,6 +1304,9 @@ function listen(b, tok) {
     return;
   }
   setPhase('you', 'Listening for you');
+  // In the iPhone app: start a fresh recognition for this line, primed with its words, so what the
+  // reader said is left behind and the script's own words are expected.
+  if (NATIVE && rec && rec.context) rec.context(spoken(b.text));
   const prev = script.blocks[firstPrevLine(run.idx)];
   run.echo = prev && prev.character !== script.me ? words(prev.text) : null;
   if (IOS) setTimeout(() => { if (tok === run.token && run.phase === 'you') { freshRec(); startRec(); } }, 300);
@@ -1301,11 +1333,13 @@ function listen(b, tok) {
     // Only move on once the end of the line has been heard: one of its last two words must be matched.
     let lastEi = -1;
     for (const o of res.ops) if (o.kind === 'ok') lastEi = o.ei;
-    const reachedEnd = n <= 3 || lastEi >= n - 2;
+    const reachedEnd = n <= 3 || lastEi >= n - 2 || tailMatch(expected, heard);
     let done = false;
     if (heard.length && silence > ep && reachedEnd && (n <= 3 || coverage >= settings.threshold)) done = true;
-    // Safety net if recognition mangles the last words: a long silence after most of the line.
-    if (heard.length && silence > 6 && coverage >= 0.6) done = true;
+    // Safety nets if recognition mangles the last words: most of the line and a clear pause,
+    // or some of it and a long silence.
+    if (heard.length && silence > ep + 1.2 && coverage >= 0.75) done = true;
+    if (heard.length && silence > 4 && coverage >= 0.5) done = true;
     if (done) { completeMine(b, heard, expected); return; }
     // Learn mode prompts
     if (settings.mode === 'learn') {
@@ -1663,6 +1697,30 @@ $('sendCopy').onclick = async () => {
     $('pasteText').value = text; $('pasteModal').hidden = false; $('pasteText').select();
   }
 };
+// Delete the current script (and its takes) from this device. Asks once more before doing it.
+$('delScript').onclick = () => {
+  const btn = $('delScript');
+  if (script.example) { $('importMsg').textContent = 'The example scene cannot be deleted. It goes away once you import your own.'; return; }
+  const sid = script.id, mine = takes.filter(t => t.scriptId === sid);
+  if (btn.dataset.sure !== '1') {
+    btn.dataset.sure = '1';
+    btn.textContent = mine.length ? `Delete script and its ${mine.length} take${mine.length === 1 ? '' : 's'}?` : `Delete "${(script.title || 'Untitled').slice(0, 30)}"?`;
+    setTimeout(() => { if (btn.dataset.sure === '1') { btn.dataset.sure = ''; btn.textContent = 'Delete script'; } }, 4000);
+    return;
+  }
+  btn.dataset.sure = ''; btn.textContent = 'Delete script';
+  if (run.active) pause();
+  for (const t of mine) { if (t.file) native('takeDelete', { file: t.file }); else idbDel(t.id, 'takes'); }
+  takes = takes.filter(t => t.scriptId !== sid); save('str.takes', takes);
+  const title = script.title || 'Untitled';
+  recent = recent.filter(x => x.id !== sid);
+  save('str.recent', recent);
+  script = recent[0] || structuredClone(EXAMPLE);
+  run.results = {}; run.revealed = {}; run.idx = firstPlayable(0);
+  applyLang(); assignVoices(); assignEl(); persist(); renderEditor(); renderVoices(); renderPage();
+  setPhase('idle', script.me ? 'Ready. Press Start or Space' : 'Pick your character on the Script tab');
+  $('importMsg').textContent = `Deleted "${title}".`;
+};
 $('sendFile').onclick = () => {
   if (script.example) { $('importMsg').textContent = 'Import your own script first.'; return; }
   const a = document.createElement('a');
@@ -1772,7 +1830,17 @@ nativeOn.camReady = () => {
   $('camPick').value = settings.camId === 'back' ? 'back' : 'front'; $('camPick').hidden = false; $('micPick').hidden = true;
 };
 nativeOn.camError = m => { $('nocam').hidden = false; $('nocam').textContent = m.message || 'The camera did not start.'; };
-nativeOn.recSaved = m => { recBanner(m.ok ? `Take saved to Photos (${fmtTime(m.dur || 0)}).` : (m.message || 'The take could not be saved to Photos.')); if (m.ok) setTimeout(() => recBanner(''), 4000); };
+// In the app, takes are kept as files by the app; the page keeps the list (with a small picture of each).
+nativeOn.recSaved = m => {
+  if (!m.ok) { recBanner(m.message || 'The take could not be saved.'); return; }
+  recBanner('');
+  const sid = script.id || 'example';
+  const n = takes.filter(t => t.scriptId === sid).reduce((x, t) => Math.max(x, t.n || 0), 0) + 1;
+  takes.unshift({ id: 't' + Date.now(), file: m.file, thumb: m.thumb || '', scriptId: sid, title: script.title || 'Untitled', me: script.me, n, at: Date.now(), dur: m.dur || 0, type: 'video/mp4', size: m.size || 0 });
+  save('str.takes', takes);
+  renderTakes();
+  $('takesSheet').hidden = false;
+};
 async function startCamera() {
   if (tape.stream || tape.native) return;
   const nocam = $('nocam');
@@ -1947,7 +2015,7 @@ function stopTake() {
   // Hand back the microphone if it had to be fetched again during the take.
   if (tape.micTrack && tape.stream && !tape.stream.getAudioTracks().includes(tape.micTrack)) { const t = tape.micTrack; setTimeout(() => t.stop(), 1500); }
   $('recBtn').classList.remove('on'); $('recBtn').setAttribute('aria-label', 'Record a take');
-  if (tape.native) { native('recStop'); recBanner('Saving the take…'); return; }
+  if (tape.native) { native('recStop'); recBanner('Saving the take…'); setTimeout(() => { if ($('recBanner').textContent === 'Saving the take…') recBanner(''); }, 8000); return; }
   try { tape.recorder.state !== 'inactive' && tape.recorder.stop(); } catch (e) {}
 }
 async function saveTake(blob, dur) {
@@ -1971,24 +2039,33 @@ async function takeURL(id) {
   const u = URL.createObjectURL(blob); takeURLs.set(id, u); return u;
 }
 function renderTakes() {
-  if (NATIVE) { $('takes').innerHTML = ''; $('takesHint').textContent = 'In the app, each take goes straight into your Photos.'; $('takesBtn').textContent = 'Takes'; return; }
   const sid = script.id || 'example';
   const list = takes.filter(t => t.scriptId === sid);
   const others = takes.length - list.length;
   $('takes').innerHTML = list.map(t => `<div class="take${t.best ? ' best' : ''}" data-id="${t.id}">
-      <video preload="metadata" playsinline muted data-v="${t.id}"></video>
+      ${t.file ? `<img alt="" src="${t.thumb ? 'data:image/jpeg;base64,' + t.thumb : ''}" style="width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;display:block">` : `<video preload="metadata" playsinline muted data-v="${t.id}"></video>`}
       <div class="meta"><b>Take ${t.n}${t.best ? ' <span class="star">★ best</span>' : ''}</b>${new Date(t.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${fmtTime(t.dur)} · ${(t.size / 1048576).toFixed(1)} MB</div>
       <div class="acts"><button class="btn small" data-act="play">Play</button><button class="btn small" data-act="save">Save</button>
       <button class="btn small" data-act="best">${t.best ? 'Unmark' : 'Best'}</button><button class="btn small" data-act="del">Delete</button></div></div>`).join('')
     || '<p class="hint">No takes of this scene yet.</p>';
   $('takesBtn').textContent = list.length ? `Takes (${list.length})` : 'Takes';
-  $('takesHint').textContent = 'Takes stay on this device. Use Save to put one in Photos or your Downloads.' + (others ? ` ${others} take${others === 1 ? '' : 's'} of other scenes are kept with those scripts.` : '');
+  $('takesHint').textContent = 'Takes stay on this device. Use Save to put one in Photos' + (NATIVE ? ', Files or AirDrop.' : ' or your Downloads.') + (others ? ` ${others} take${others === 1 ? '' : 's'} of other scenes are kept with those scripts.` : '');
   $('takes').querySelectorAll('video[data-v]').forEach(async v => { const u = await takeURL(v.dataset.v); if (u) v.src = u + '#t=0.5'; });
 }
 $('takes').addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const id = btn.closest('[data-id]').dataset.id, t = takes.find(x => x.id === id); if (!t) return;
   const act = btn.dataset.act;
+  if (t.file && act !== 'best') {
+    if (act === 'play') native('takePlay', { file: t.file });
+    else if (act === 'save') native('takeShare', { file: t.file, name: takeName(t) });
+    else if (act === 'del') {
+      if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Sure?'; btn.style.color = 'var(--miss)'; setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ''; btn.textContent = 'Delete'; btn.style.color = ''; } }, 3000); return; }
+      native('takeDelete', { file: t.file });
+      takes = takes.filter(x => x.id !== id); save('str.takes', takes); renderTakes();
+    }
+    return;
+  }
   if (act === 'play') { const u = await takeURL(id); if (u) { $('playVid').src = u; $('playModal').hidden = false; $('playVid').play().catch(() => {}); } }
   else if (act === 'best') { t.best = !t.best; save('str.takes', takes); renderTakes(); }
   else if (act === 'del') {

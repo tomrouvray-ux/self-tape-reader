@@ -34,7 +34,7 @@ let package = Package(
                 .camera(purposeString: "The camera films your self-tape."),
                 .microphone(purposeString: "The microphone hears your lines so the reader comes in on cue, and records your voice on the tape."),
                 .speechRecognition(purposeString: "Speech recognition follows your lines on this iPhone so the reader knows when you have finished."),
-                .photoLibraryAdd(purposeString: "Your takes are saved to Photos.")
+                .photoLibraryAdd(purposeString: "Lets you save a take to Photos from the share sheet.")
             ]
         )
     ],

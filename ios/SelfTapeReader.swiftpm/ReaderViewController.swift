@@ -70,6 +70,8 @@ final class ReaderViewController: UIViewController, WKScriptMessageHandler, WKNa
         switch cmd {
         case "srStart":
             speech.start(id: body.int("id"), language: body["lang"] as? String ?? "en-GB")
+        case "srContext":
+            speech.context(id: body.int("id"), text: body["text"] as? String ?? "")
         case "srStop":
             speech.stop(id: body.int("id"))
         case "voices":
@@ -93,6 +95,12 @@ final class ReaderViewController: UIViewController, WKScriptMessageHandler, WKNa
             camera.startRecording()
         case "recStop":
             camera.stopRecording()
+        case "takePlay":
+            Takes.play(body["file"] as? String ?? "", from: self)
+        case "takeShare":
+            Takes.share(body["file"] as? String ?? "", name: body["name"] as? String ?? "", from: self)
+        case "takeDelete":
+            Takes.delete(body["file"] as? String ?? "")
         default:
             break
         }
