@@ -356,6 +356,8 @@ body.recmode .top, body.recmode .dock { display: none !important; }
           <label class="check"><input type="checkbox" id="showMine"> Show my lines in Tape mode</label>
           <label class="check"><input type="checkbox" id="showHeard"> Show what it hears</label>
           <label class="check"><input type="checkbox" id="callLine"> Say &ldquo;line&rdquo; to get a prompt</label>
+          <div class="field"><label for="cueMode">Cue the reader</label><select id="cueMode" data-cue-mode>
+            <option value="auto">Automatic (pauses on iPhone, words elsewhere)</option><option value="words">When it hears the end of my line</option><option value="pause">When I stop talking</option></select></div>
           <p class="hint">It waits until it has heard the last words of your line, so you can take a beat mid-speech. If you change the ending or it mishears, it comes in after 6 seconds of silence, or press → (Next) to cue it yourself.</p>
         </div>
         <div class="panel">
@@ -386,6 +388,8 @@ body.recmode .top, body.recmode .dock { display: none !important; }
         <div class="field"><label for="micPick">Microphone</label><select id="micPick"></select></div>
         <label class="check"><input type="checkbox" id="recMirror"> Mirror preview</label>
         <label class="check"><input type="checkbox" id="recFromTop"> Start from the top</label>
+        <div class="field"><label for="cueMode2">Cue the reader</label><select id="cueMode2" data-cue-mode>
+          <option value="auto">Automatic (pauses on iPhone, words elsewhere)</option><option value="words">When it hears the end of my line</option><option value="pause">When I stop talking</option></select></div>
         <p class="hint" id="recHint">Press record: a 3-second countdown, then the reader starts the scene and recording stops a moment after the last line. Hold the phone sideways for a landscape tape. Keep the reader volume low so casting hears you first. The preview fills the screen, so its edges may be trimmed a little; the take keeps the full frame.</p>
       </div>
       <div class="sheet takesheet" id="takesSheet" hidden>
@@ -715,7 +719,7 @@ const EXAMPLE = {
   ]
 };
 const DEFAULTS = { rate: 1, volume: 0.8, cueGap: 0.3, endPause: 1, threshold: 0.65, showMine: true, showHeard: true, callLine: true, mode: 'tape', voices: {},
-  recMirror: true, recFromTop: true, camId: '', micId: '',
+  recMirror: true, recFromTop: true, camId: '', micId: '', cueMode: 'auto',
   engine: 'browser', elKey: '', elVoices: {}, v: 2 };
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -1137,7 +1141,7 @@ function start() {
   if (!script.me) { showView('script'); return; }
   if (run.idx >= script.blocks.length) { run.idx = firstPlayable(0); run.results = {}; }
   run.active = true;
-  if (SR && !micBlocked && !IOS) startRec();
+  if (cueByPause()) vadEnsure(); else if (SR && !micBlocked && !IOS) startRec();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {}); } catch (e) {}
   step();
 }
@@ -1172,7 +1176,8 @@ function step() {
   setPhase('reader', 'Reader: ' + b.character);
   // On iPhone the microphone must be fully off before the reader can be heard, so allow it a moment.
   let gap = settings.cueGap;
-  if (SR && !micBlocked) { if (IOS) { if (recOn) gap = Math.max(gap, 0.5); stopRec(); } else startRec(); }
+  if (cueByPause()) { if (recOn) stopRec(); }
+  else if (SR && !micBlocked) { if (IOS) { if (recOn) gap = Math.max(gap, 0.5); stopRec(); } else startRec(); }
   const at = run.idx;
   run.timer = setTimeout(() => {
     if (tok !== run.token) return;
@@ -1187,6 +1192,7 @@ function listen(b, tok) {
   const expected = words(b.text);
   run.hintLevel = 0; run.lineStartAt = performance.now(); run.lastHintAt = run.lineStartAt; lastResultAt = 0;
   markLineStart();
+  if (cueByPause()) { listenByPause(b, tok); return; }
   if (!SR || micBlocked) {
     setPhase('you', 'Your line. Press → when done');
     return;
@@ -1280,6 +1286,67 @@ function promptSpeak(text, done) {
 }
 function showPill(text) { const p = $('linePill'); p.innerHTML = '<small>Line</small>' + esc(text); p.hidden = false; }
 function hidePill() { const p = $('linePill'); if (p) p.hidden = true; }
+
+// ---------- Cueing by pauses (iPhone) ----------
+// Safari on iPhone gives web pages a speech recogniser that stops after each phrase, goes deaf while
+// audio plays and fights the camera for the microphone. So on iPhone the app doesn't try to recognise
+// words: it listens to how loud the microphone is, and cues the reader once you have spoken for about
+// as long as the line needs and then gone quiet. Tap the screen to cue it yourself at any time.
+const vad = { ac: null, an: null, stream: null, buf: null, floor: -58 };
+function cueByPause() { return settings.cueMode === 'pause' || (settings.cueMode === 'auto' && IOS && settings.mode !== 'learn'); }
+function vadAnalyser() {
+  if (tape.ac && tape.an) return tape.an;
+  return vad.an;
+}
+async function vadEnsure() {
+  if (tape.ac && tape.an) { tape.ac.resume().catch(() => {}); return; }
+  if (vad.an && vad.stream && vad.stream.getAudioTracks().some(t => t.readyState === 'live')) { vad.ac.resume().catch(() => {}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !navigator.mediaDevices) return;
+  if (!vad.ac) vad.ac = new AC();
+  vad.ac.resume().catch(() => {});
+  try {
+    vad.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+    const src = vad.ac.createMediaStreamSource(vad.stream);
+    vad.an = vad.ac.createAnalyser(); vad.an.fftSize = 1024; src.connect(vad.an);
+  } catch (e) { micBlocked = true; showBanner('Microphone access was refused, so the reader cannot hear you. Allow the microphone for this page, then reload. Until then, tap Next after each of your lines.'); }
+}
+function vadLevel() {
+  const an = vadAnalyser(); if (!an) return null;
+  if (!vad.buf || vad.buf.length !== an.fftSize) vad.buf = new Float32Array(an.fftSize);
+  an.getFloatTimeDomainData(vad.buf);
+  let sum = 0; for (let i = 0; i < vad.buf.length; i++) sum += vad.buf[i] * vad.buf[i];
+  return 20 * Math.log10(Math.sqrt(sum / vad.buf.length) + 1e-9);
+}
+function listenByPause(b, tok) {
+  const n = words(b.text).length;
+  // Roughly how long you need to have been talking before a pause can end the line.
+  const needMs = Math.min(9000, Math.max(250, n * 140));
+  let voicedMs = 0, lastVoice = 0, last = performance.now(), started = last;
+  setPhase('you', 'Your line · tap the screen if I miss the end');
+  vadEnsure();
+  const ac = (tape.ac && tape.an) ? tape.ac : vad.ac;
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  run.timer = setInterval(() => {
+    if (tok !== run.token) return;
+    const now = performance.now(), dt = now - last; last = now;
+    const db = vadLevel();
+    if (db === null) return;
+    // Ignore the first moment, which can still carry the reader's voice from the speaker.
+    if (now - started < 250) { vad.floor = Math.min(vad.floor, db); return; }
+    // The quiet level of the room is tracked as it goes: it drops at once and creeps back up slowly.
+    vad.floor = db < vad.floor ? db : vad.floor + 0.015 * dt / 50;
+    const voiced = db > Math.max(vad.floor + 11, -52);
+    if (voiced) { voicedMs += dt; lastVoice = now; }
+    if (settings.showHeard) $('statusText').textContent = voiced ? 'Hearing you' : voicedMs ? 'Waiting for the end of your line' : 'Your line · tap the screen if I miss the end';
+    const quiet = lastVoice ? now - lastVoice : 0;
+    if (voicedMs >= needMs && quiet > settings.endPause * 1000 + 150) {
+      clearInterval(run.timer); run.timer = null;
+      run.results[run.idx] = { ops: [], coverage: 1, prompted: false, lineCalls: 0, byPause: true };
+      run.idx++; step();
+    }
+  }, 50);
+}
 
 function onHeard() { if (settings.showHeard || settings.mode === 'learn') renderCurrent(); }
 
@@ -1646,7 +1713,7 @@ function stopCamera() {
   if (tape.recording) return;
   if (tape.stream) tape.stream.getTracks().forEach(t => t.stop());
   tape.stream = null; $('cam').srcObject = null;
-  if (tape.ac) { try { tape.ac.close(); } catch (e) {} tape.ac = tape.dest = tape.micNode = tape.micTrack = null; }
+  if (tape.ac) { try { tape.ac.close(); } catch (e) {} tape.ac = tape.dest = tape.an = tape.micNode = tape.micTrack = null; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 async function listDevices() {
@@ -1717,6 +1784,7 @@ function recAudioSetup() {
     tape.dest = tape.ac.createMediaStreamDestination();
     // A silent source keeps the track ticking even while no microphone is plugged in.
     const g = tape.ac.createGain(); g.gain.value = 0; const o = tape.ac.createOscillator(); o.connect(g).connect(tape.dest); o.start();
+    tape.an = tape.ac.createAnalyser(); tape.an.fftSize = 1024;
     tape.ac.onstatechange = () => { if (tape.recording && tape.ac.state !== 'running') tape.ac.resume().catch(() => {}); };
   }
   tape.ac.resume().catch(() => {});
@@ -1729,6 +1797,7 @@ function plugMic(track) {
   tape.micTrack = track;
   tape.micNode = tape.ac.createMediaStreamSource(new MediaStream([track]));
   tape.micNode.connect(tape.dest);
+  if (tape.an) tape.micNode.connect(tape.an);
   track.onended = () => { if (tape.recording) setTimeout(remic, 300); };
 }
 async function remic() {
@@ -1842,11 +1911,19 @@ $('takes').addEventListener('click', async e => {
 });
 $('playClose').onclick = () => { $('playVid').pause(); $('playModal').hidden = true; };
 $('recBtn').onclick = recordTake;
+document.querySelectorAll('[data-cue-mode]').forEach(sel => {
+  sel.value = settings.cueMode;
+  sel.onchange = () => { settings.cueMode = sel.value; persist(); document.querySelectorAll('[data-cue-mode]').forEach(x => { x.value = sel.value; }); };
+});
 let lastView = 'run';
 $('recClose').onclick = () => showView(lastView === 'rec' ? 'run' : lastView);
 $('takesBtn').onclick = () => { $('recSettings').hidden = true; $('takesSheet').hidden = !$('takesSheet').hidden; };
 $('recSetBtn').onclick = () => { $('takesSheet').hidden = true; $('recSettings').hidden = !$('recSettings').hidden; };
-$('cam').onclick = () => { $('recSettings').hidden = $('takesSheet').hidden = true; };
+$('cam').onclick = () => {
+  if (!$('recSettings').hidden || !$('takesSheet').hidden) { $('recSettings').hidden = $('takesSheet').hidden = true; return; }
+  // Tap anywhere on the picture to cue the reader yourself.
+  if (run.active && run.phase === 'you') next();
+};
 // On a computer, go properly full screen so the browser's own bars disappear too.
 $('fsBtn').hidden = !(document.fullscreenEnabled && !IOS);
 $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); };
