@@ -46,6 +46,21 @@ final class ReaderViewController: UIViewController, WKScriptMessageHandler, WKNa
         UIApplication.shared.isIdleTimerDisabled = true
         NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
                                                name: AVAudioSession.interruptionNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(wentAway),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(cameBack),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
+    }
+
+    // Back after a few minutes away: reload the page so website updates arrive without closing the app.
+    private var awaySince: Date?
+    @objc private func wentAway() { awaySince = Date() }
+    @objc private func cameBack() {
+        defer { awaySince = nil }
+        guard let since = awaySince, Date().timeIntervalSince(since) > 180 else { return }
+        camera.stop()
+        voice.stop()
+        webView.reload()
     }
 
     override var prefersStatusBarHidden: Bool { false }
