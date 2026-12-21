@@ -161,6 +161,68 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
 .modal .panel { width: min(640px, 100%); }
 .modal textarea { width: 100%; min-height: 260px; font-family: var(--font-script); font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); }
 .summary li { margin-bottom: 4px; cursor: pointer; }
+
+/* Calling "line": the words fed to you sit in a pill above the page. */
+.linepill { position: fixed; left: 50%; top: calc(var(--top-h, 61px) + 12px); transform: translateX(-50%); z-index: 15; max-width: min(92vw, 560px);
+  background: var(--you); color: var(--surface); border-radius: 99px; padding: 8px 18px; font: 600 16px/1.35 var(--font-script); box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
+.linepill small { display: block; font: 600 10px/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: .1em; opacity: .85; }
+
+/* Record view: camera with the scene laid over it, nearest the lens. */
+.stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; max-height: calc(100vh - var(--top-h, 61px) - 140px); width: 100%; margin: 0 auto; }
+.stage.portrait { aspect-ratio: 9 / 16; max-width: min(100%, 460px); }
+.stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stage video.mirror { transform: scaleX(-1); }
+.stage .nocam { position: absolute; inset: 0; display: grid; place-items: center; color: #cfd4da; text-align: center; padding: 24px; font-size: 15px; }
+.cue { position: absolute; left: 0; right: 0; top: 0; padding: 14px 18px 26px; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.45) 70%, transparent); color: #fff; font-family: var(--font-script); pointer-events: none; }
+.cue .prevl { font-size: 13px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cue .curl { font-size: clamp(16px, 2.4vw, 22px); line-height: 1.35; margin-top: 4px; }
+.cue .who2 { font: 700 11px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; margin-right: 8px; padding: 3px 7px; border-radius: 4px; vertical-align: 3px; }
+.cue .who2.r { background: var(--reader); color: #fff; } .cue .who2.y { background: var(--you); color: #04211d; }
+.recdot { position: absolute; right: 14px; bottom: 14px; display: inline-flex; gap: 8px; align-items: center; background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; padding: 5px 12px; font: 600 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.recdot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #E5402F; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 700 120px/1 var(--font-ui); color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+.recbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 14px 0; }
+.recbtn { width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--ink); background: var(--surface); display: grid; place-items: center; padding: 0; }
+.recbtn::after { content: ""; width: 52px; height: 52px; border-radius: 50%; background: #E5402F; transition: all .2s; }
+.recbtn.on::after { width: 28px; height: 28px; border-radius: 6px; }
+.takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.take { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.take video { width: 100%; aspect-ratio: 16 / 9; background: #000; display: block; object-fit: contain; }
+.take .meta { padding: 8px 10px; font-size: 13px; }
+.take .meta b { display: block; font-size: 14px; }
+.take .acts { display: flex; gap: 6px; padding: 0 10px 10px; flex-wrap: wrap; }
+.take.best { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.star { color: var(--accent); font-weight: 700; }
+
+/* Auditions */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.form2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.form2 .full { grid-column: 1 / -1; }
+.form2 input, .form2 select, .form2 textarea, .inp { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--bg); }
+.month { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 0 6px; font-weight: 600; }
+.aud { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 8px; cursor: pointer; }
+.aud:hover { border-color: var(--muted); }
+.aud .d { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.1; }
+.aud .d b { display: block; font-size: 20px; color: var(--ink); }
+.aud .t { min-width: 0; } .aud .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aud .t span { font-size: 13px; color: var(--muted); }
+.badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.badge.recalled, .badge.pencilled { color: var(--reader); border-color: var(--reader); }
+.badge.booked { background: var(--you); border-color: var(--you); color: var(--surface); }
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) 2fr 24px; gap: 8px; align-items: center; font-size: 13px; }
+.bar i { display: block; height: 10px; border-radius: 99px; background: var(--accent); min-width: 4px; }
+.bar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrapped { background: linear-gradient(135deg, var(--ink), color-mix(in srgb, var(--ink) 70%, var(--accent))); color: var(--bg); border-radius: 14px; padding: 22px; }
+.wrapped h3 { margin: 0 0 4px; font-size: 22px; } .wrapped p { margin: 0 0 14px; opacity: .8; }
+.wrapped .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.wrapped .big b { display: block; font-size: 34px; line-height: 1; } .wrapped .big span { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+.wrapped ul { margin: 0; padding-left: 18px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -168,8 +230,10 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
 <header class="top">
   <div class="brand"><span class="tally" id="tally"></span>Self-Tape Reader</div>
   <div class="tabs" role="tablist">
-    <button role="tab" id="tab-script" aria-selected="false">1 Script</button>
-    <button role="tab" id="tab-run" aria-selected="true">2 Rehearse</button>
+    <button role="tab" id="tab-script" aria-selected="false">Script</button>
+    <button role="tab" id="tab-run" aria-selected="true">Rehearse</button>
+    <button role="tab" id="tab-rec" aria-selected="false">Record</button>
+    <button role="tab" id="tab-aud" aria-selected="false">Auditions</button>
   </div>
   <span class="scriptname" id="scriptname"></span>
   <select id="scriptPick" class="picker" aria-label="Switch script" hidden></select>
@@ -204,6 +268,7 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
             <span class="spacer"></span>
             <button class="btn small" id="sendCopy" title="Copy this script so you can paste it into the app on your iPhone or another computer">Copy for another device</button>
             <button class="btn small" id="sendFile" title="Save this script as a file you can AirDrop or put in iCloud Drive">Save as file</button>
+            <button class="btn" id="logAud">Log audition</button>
             <button class="btn primary" id="goRehearse">Rehearse</button>
           </div>
         </div>
@@ -213,6 +278,14 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
           <h2>Your character</h2>
           <div class="chips" id="chips"></div>
           <p class="hint" style="margin-top:10px">The reader takes every other part.</p>
+        </div>
+        <div class="panel">
+          <h2>Language</h2>
+          <select id="langPick" aria-label="Language of the scene" style="width:100%">
+            <option value="en-GB">English (UK)</option><option value="en-US">English (US)</option>
+            <option value="fr-FR">French</option><option value="de-DE">German</option><option value="es-ES">Spanish</option>
+          </select>
+          <p class="hint" style="margin-top:8px">Set from the sides when you import them. The reader speaks and listens in this language.</p>
         </div>
         <div class="panel">
           <h2>Reader voices</h2>
@@ -246,6 +319,7 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
           <button class="btn desk" id="backBtn" title="Previous line">Back</button>
           <button class="btn desk" id="nextBtn" title="Skip to next line">Next</button>
           <button class="btn" id="resetBtn" title="Clear this run's marks and go back to the first line">Reset</button>
+          <button class="btn" id="lineBtn" title="Feed me my next words (or say &quot;line&quot;)">Line</button>
           <div class="seg" role="group" aria-label="Mode">
             <button id="modeTape" aria-pressed="true">Tape</button>
             <button id="modeLearn" aria-pressed="false">Learn lines</button>
@@ -268,11 +342,76 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
           <div class="field"><label for="threshold">Words needed to move on <output id="thresholdOut"></output></label><input type="range" id="threshold" min="0.3" max="1" step="0.05"></div>
           <label class="check"><input type="checkbox" id="showMine"> Show my lines in Tape mode</label>
           <label class="check"><input type="checkbox" id="showHeard"> Show what it hears</label>
+          <label class="check"><input type="checkbox" id="callLine"> Say &ldquo;line&rdquo; to get a prompt</label>
           <p class="hint">It waits until it has heard the last words of your line, so you can take a beat mid-speech. If you change the ending or it mishears, it comes in after 6 seconds of silence, or press → (Next) to cue it yourself.</p>
         </div>
         <div class="panel">
           <h2>Keys</h2>
-          <p class="keys"><kbd>Space</kbd> start or pause &nbsp; <kbd>→</kbd> next &nbsp; <kbd>←</kbd> back<br>Click any line to start from there. A presentation clicker works for next and back.<br>In Learn lines, tap one of your lines to see it, and double-tap any line to flag it red.</p>
+          <p class="keys"><kbd>Space</kbd> start or pause &nbsp; <kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>L</kbd> line<br>Blank on your line? Say &ldquo;line&rdquo; and the reader feeds you the next few words.<br>Click any line to start from there. A presentation clicker works for next and back.<br>In Learn lines, tap one of your lines to see it, and double-tap any line to flag it red.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- RECORD VIEW -->
+  <section id="view-rec" hidden>
+    <div style="max-width:1180px;margin:0 auto">
+      <div class="banner" id="recBanner" hidden></div>
+      <div class="stage" id="stage">
+        <video id="cam" playsinline autoplay muted class="mirror"></video>
+        <div class="nocam" id="nocam">Starting the camera…</div>
+        <div class="cue" id="cue"></div>
+        <div class="recdot" id="recTime" hidden>0:00</div>
+        <div class="countdown" id="countdown" hidden></div>
+      </div>
+      <div class="recbar">
+        <select id="camPick" aria-label="Camera" style="max-width:22ch"></select>
+        <select id="micPick" aria-label="Microphone" style="max-width:22ch"></select>
+        <button class="recbtn" id="recBtn" aria-label="Record a take" title="Record a take"></button>
+        <label class="check" style="margin:0"><input type="checkbox" id="recMirror"> Mirror preview</label>
+        <label class="check" style="margin:0"><input type="checkbox" id="recFromTop"> Start from the top</label>
+      </div>
+      <p class="hint" style="text-align:center;margin-bottom:18px" id="recHint">Press record: a 3-second countdown, then the reader starts the scene and recording stops a moment after the last line. Hold the phone sideways for a landscape tape. Keep the reader volume low so casting hears you first.</p>
+      <div class="panel">
+        <h2>Takes for this scene</h2>
+        <div class="takes" id="takes"></div>
+        <p class="hint" id="takesHint" style="margin-top:10px">Takes stay on this device. Use Save to put one in Photos or your Downloads.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDITIONS VIEW -->
+  <section id="view-aud" hidden>
+    <div class="wrap">
+      <div style="min-width:0">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+          <select id="audYear" aria-label="Year"></select>
+          <span class="spacer"></span>
+          <button class="btn small" id="audWrappedBtn">Year in review</button>
+          <button class="btn primary" id="audNew">Log audition</button>
+        </div>
+        <div class="stats" id="audStats"></div>
+        <div id="audWrapped" hidden style="margin-bottom:16px"></div>
+        <div id="audList"></div>
+      </div>
+      <aside class="side">
+        <div class="panel">
+          <h2>Who calls you in most</h2>
+          <div class="bars" id="audWho"></div>
+        </div>
+        <div class="panel">
+          <h2>Where they come from</h2>
+          <div class="bars" id="audVia"></div>
+        </div>
+        <div class="panel">
+          <h2>Backup</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn small" id="audCsv">Export CSV</button>
+            <button class="btn small" id="audJson">Save backup</button>
+            <label class="btn small" for="audImport">Restore backup</label>
+            <input type="file" id="audImport" accept=".json,application/json" hidden>
+          </div>
+          <p class="hint" id="audMsg" style="margin-top:8px">Your log is kept on this device. The CSV opens in Google Sheets or Excel.</p>
         </div>
       </aside>
     </div>
@@ -284,6 +423,38 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
   <button id="dPlay" class="play"><svg id="dPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg><span id="dPlayText">Start</span></button>
   <button id="dNext" aria-label="Next line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>Next</button>
 </nav>
+
+<div class="linepill" id="linePill" hidden></div>
+
+<div class="modal" id="audModal" hidden>
+  <div class="panel">
+    <h2 id="audFormTitle">Log audition</h2>
+    <form id="audForm" class="form2" autocomplete="off">
+      <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" required></div>
+      <div class="field"><label for="aStatus">Where it got to</label><select id="aStatus"></select></div>
+      <div class="field full"><label for="aProject">Project</label><input id="aProject" required placeholder="Title of the job"></div>
+      <div class="field"><label for="aRole">Role</label><input id="aRole"></div>
+      <div class="field"><label for="aType">Type</label><select id="aType"><option>Film</option><option>TV</option><option>Theatre</option><option>Commercial</option><option>Voice</option><option>Short / student</option><option>Other</option></select></div>
+      <div class="field"><label for="aCasting">Casting director or office</label><input id="aCasting" list="castingList"><datalist id="castingList"></datalist></div>
+      <div class="field"><label for="aVia">How it came in</label><select id="aVia"><option>Agent</option><option>Self-submitted</option><option>Direct invite</option><option>Open call</option></select></div>
+      <div class="field"><label for="aFormat">Format</label><select id="aFormat"><option>Self-tape</option><option>In person</option><option>Zoom</option></select></div>
+      <div class="field"><label for="aScript">Script</label><select id="aScript"></select></div>
+      <div class="field full"><label for="aNotes">Notes</label><textarea id="aNotes" rows="3"></textarea></div>
+      <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button type="button" class="btn" id="audDelete" hidden style="margin-right:auto;color:var(--miss)">Delete</button>
+        <button type="button" class="btn" id="audCancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="playModal" hidden>
+  <div class="panel" style="width:min(960px,100%)">
+    <video id="playVid" controls playsinline style="width:100%;max-height:70vh;background:#000;border-radius:8px"></video>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" id="playClose">Close</button></div>
+  </div>
+</div>
 
 <div class="modal" id="pasteModal" hidden>
   <div class="panel">
@@ -339,7 +510,7 @@ function isJunk(t) {
 
 function isCueText(t) {
   const bare = t.replace(/\(.*?\)/g, '').trim();
-  if (!bare || !/[A-Z]/.test(bare)) return false;
+  if (!bare || !/\p{Lu}/u.test(bare)) return false;
   if (bare !== bare.toUpperCase()) return false;
   if (bare.length > 35 || bare.split(/\s+/).length > 4) return false;
   if (/:$/.test(bare) || TRANSITION.test(bare) || SCENE.test(bare)) return false;
@@ -348,7 +519,7 @@ function isCueText(t) {
 
 function cleanName(t) {
   return t.replace(/\(.*?\)/g, '').replace(/\bCONT['’]?D\b|\bCONTINUED\b/gi, '')
-    .replace(/[^A-Za-z0-9 .'’\-#&]/g, '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
+    .replace(/[^\p{L}\p{N} .'’\-#&]/gu, '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
 }
 
 function mode(nums, bucket) {
@@ -375,9 +546,11 @@ function parseScriptLines(rawLines) {
   if (!after.length) return null;
   const dialogueX = mode(after, 4);
 
+  // A scan can misread a name's capitals ("Lou" for LOU), so a known name in the name position counts too.
+  const names = new Set(cueIdx.map(i => cleanName(lines[i].text)));
   const kind = l => {
     if (l.x < dialogueX - 20) return 'action';
-    if (isCueText(l.text) && l.x >= dialogueX + 30) return 'cue';
+    if (l.x >= dialogueX + 30 && (isCueText(l.text) || (l.text.length < 30 && names.has(cleanName(l.text.toUpperCase()))))) return 'cue';
     return 'dialogue';
   };
 
@@ -386,14 +559,14 @@ function parseScriptLines(rawLines) {
   for (const l of lines) {
     const k = kind(l);
     if (k === 'cue') {
-      cur = { type: 'line', character: cleanName(l.text), text: '' };
+      cur = { type: 'line', character: cleanName(l.text.toUpperCase()), text: '' };
       blocks.push(cur); inParen = false;
     } else if (k === 'dialogue' && cur && cur.type === 'line') {
       cur.text += (cur.text ? ' ' : '') + l.text;
     } else {
       const gap = prev && prev.page === l.page ? prev.y - l.y : 99;
       const last = blocks[blocks.length - 1];
-      const heading = l.text === l.text.toUpperCase() && /[A-Z]/.test(l.text);
+      const heading = l.text === l.text.toUpperCase() && /\p{Lu}/u.test(l.text);
       if (last && last.type === 'action' && cur === null && gap < 16 && !heading && !last.heading) {
         last.text += ' ' + l.text;
       } else {
@@ -424,7 +597,7 @@ function parsePlainText(src) {
     const t = raw.trim();
     if (!t) { cur = null; continue; }
     if (isJunk(t)) continue;
-    const m = t.match(/^([A-Z][A-Z0-9 .'’\-]{0,30})(\s*\(.*?\))?\s*:\s*(.+)$/);
+    const m = t.match(/^(\p{Lu}[\p{Lu}\p{N} .'’\-]{0,30})(\s*\(.*?\))?\s*:\s*(.+)$/u);
     if (m && !SCENE.test(t)) {
       cur = null;
       blocks.push({ type: 'line', character: cleanName(m[1]), text: (m[2] ? m[2].trim() + ' ' : '') + m[3] });
@@ -447,7 +620,9 @@ function parsePlainText(src) {
 const NUM = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const SOUNDS = { youre: 'your', theyre: 'their', there: 'their', too: 'to', two: 'to', okay: 'ok', alright: 'all', gonna: 'going', wanna: 'want', yeah: 'yes', yep: 'yes', thats: 'that', whats: 'what', mr: 'mister', mrs: 'missus', ms: 'miss', dr: 'doctor' };
 function words(text) {
+  // Accents are dropped on both sides (été → ete), so French, German and Spanish lines match what is heard.
   return text.replace(/\([^)]*\)/g, ' ').toLowerCase()
+    .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘`]/g, "'").replace(/&/g, ' and ')
     .replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '')
     .split(/\s+/).filter(Boolean)
@@ -486,6 +661,27 @@ function align(expected, heard) {
 
 
 
+// Guess the language of a scene from its commonest small words.
+const STOP = {
+  'en-GB': 'the and you i to is it that what of a in me my your this was dont not',
+  'fr-FR': 'le la les et je tu vous est pas que une des ce ne qui mais suis avec pour moi',
+  'de-DE': 'der die das und ich du nicht ist sie ein eine zu es wir mit mich dich auf was',
+  'es-ES': 'el los las y que no es yo tu un una por pero esta con para me te lo se'
+};
+function detectLang(blocks) {
+  const text = typeof blocks === 'string' ? blocks : blocks.filter(b => b.type === 'line').map(b => b.text).join(' ');
+  const ws = words(text).slice(0, 2000);
+  let best = 'en-GB', bestN = 0;
+  for (const [lang, list] of Object.entries(STOP)) {
+    const set = new Set(list.split(' '));
+    const n = ws.filter(w => set.has(w)).length;
+    if (n > bestN * 1.15) { best = lang; bestN = n; }
+  }
+  return best;
+}
+// The word that asks for a prompt, in each language.
+const CALL_WORDS = new Set(['line', 'lines', 'texte', 'replique', 'text', 'linea', 'texto']);
+
 // ---------- State ----------
 const EXAMPLE = {
   title: 'Example scene', example: true, me: 'SAM',
@@ -502,7 +698,8 @@ const EXAMPLE = {
     { type: 'line', character: 'SAM', text: 'No.' }
   ]
 };
-const DEFAULTS = { rate: 1, volume: 0.8, cueGap: 0.3, endPause: 1, threshold: 0.65, showMine: true, showHeard: true, mode: 'tape', voices: {},
+const DEFAULTS = { rate: 1, volume: 0.8, cueGap: 0.3, endPause: 1, threshold: 0.65, showMine: true, showHeard: true, callLine: true, mode: 'tape', voices: {},
+  recMirror: true, recFromTop: true, camId: '', micId: '',
   engine: 'browser', elKey: '', elVoices: {}, v: 2 };
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -516,6 +713,7 @@ let recent = load('str.recent', null) || (script.example ? [] : [script]);
 let settings = Object.assign({}, DEFAULTS, load('str.settings', {}));
 if (settings.v !== 2) { settings.endPause = Math.max(1, settings.endPause); settings.v = 2; }
 const $ = id => document.getElementById(id);
+const lang = () => script.lang || 'en-GB';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function characters() {
@@ -547,22 +745,32 @@ function switchScript(id) {
   script = s;
   recent = [s, ...recent.filter(x => x !== s)];
   run.results = {}; run.idx = firstPlayable(0);
+  applyLang();
   assignVoices(); assignEl(); persist(); renderEditor(); renderVoices(); renderPage();
   setPhase('idle', 'Ready. Press Start or Space');
 }
 
 // ---------- Voices ----------
 const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical|Pipe Organ|Junior|Ralph|Fred|Kathy|Princess|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy/i;
-let voices = [];
+let voices = [], allVoices = [];
+// Only voices for the scene's language are offered. If the device has none, fall back to English.
+function pickVoicePool() {
+  const two = lang().slice(0, 2).toLowerCase();
+  let pool = allVoices.filter(v => v.lang.slice(0, 2).toLowerCase() === two);
+  if (!pool.length) pool = allVoices.filter(v => /^en/i.test(v.lang));
+  voices = pool.sort((a, b) => voiceScore(b) - voiceScore(a));
+}
 function voiceScore(v) {
   let s = 0;
-  if (/^en[-_]GB/i.test(v.lang)) s += 4; else if (/^en/i.test(v.lang)) s += 2; else s -= 10;
+  const want = lang().replace('_', '-').toLowerCase(), have = v.lang.replace('_', '-').toLowerCase();
+  if (have === want) s += 4; else if (have.slice(0, 2) === want.slice(0, 2)) s += 2; else s -= 10;
   if (/premium|enhanced|natural|neural/i.test(v.name)) s += 4;
   if (/google/i.test(v.name)) s += 2;
   return s;
 }
 function loadVoices() {
-  voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && !NOVELTY.test(v.name)).sort((a, b) => voiceScore(b) - voiceScore(a));
+  allVoices = speechSynthesis.getVoices().filter(v => !NOVELTY.test(v.name));
+  pickVoicePool();
   assignVoices();
   renderVoices();
 }
@@ -645,16 +853,24 @@ const memClips = new Map(), pendingClips = new Map();
 let dbp = null;
 function idb() {
   if (!dbp) dbp = new Promise(res => {
-    try { const r = indexedDB.open('str-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+    try {
+      const r = indexedDB.open('str-audio', 2);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('clips')) d.createObjectStore('clips'); if (!d.objectStoreNames.contains('takes')) d.createObjectStore('takes'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+    }
     catch (e) { res(null); }
   });
   return dbp;
 }
-async function idbGet(k) {
+async function idbGet(k, store = 'clips') {
   const d = await idb(); if (!d) return null;
-  return new Promise(res => { try { const q = d.transaction('clips').objectStore('clips').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } });
+  return new Promise(res => { try { const q = d.transaction(store).objectStore(store).get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } });
 }
-async function idbPut(k, v) { const d = await idb(); if (!d) return; try { d.transaction('clips', 'readwrite').objectStore('clips').put(v, k); } catch (e) {} }
+async function idbPut(k, v, store = 'clips') {
+  const d = await idb(); if (!d) return false;
+  return new Promise(res => { try { const t = d.transaction(store, 'readwrite'); t.objectStore(store).put(v, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch (e) { res(false); } });
+}
+async function idbDel(k, store) { const d = await idb(); if (!d) return; try { d.transaction(store, 'readwrite').objectStore(store).delete(k); } catch (e) {} }
 function getClip(text, character, prev) {
   const vid = settings.elVoices[character];
   if (!vid || !settings.elKey) return Promise.reject(new Error('no ElevenLabs voice for ' + character));
@@ -727,8 +943,10 @@ function renderVoices() {
   box.innerHTML = others.map(c => `<div class="voice-row"><span class="lbl">${esc(c)}</span>
     <select data-c="${esc(c)}" aria-label="Voice for ${esc(c)}">${voices.map(v => `<option value="${esc(v.voiceURI)}"${settings.voices[c] === v.voiceURI ? ' selected' : ''}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, ''))} · ${esc(v.lang)}</option>`).join('')}</select>
     <button class="btn small" data-test="${esc(c)}">Test</button></div>`).join('') || '<p class="hint">Pick your character first.</p>';
-  $('voiceHint').textContent = voices.some(v => /premium|enhanced|natural/i.test(v.name)) ? '' :
-    'For more natural voices on a Mac, download a Premium or Enhanced English voice in System Settings, Accessibility, Spoken Content, then reload this page.';
+  const langName = $('langPick').selectedOptions[0] ? $('langPick').selectedOptions[0].textContent.replace(/ \(.*\)/, '') : 'English';
+  $('voiceHint').textContent = !voices.some(v => v.lang.slice(0, 2).toLowerCase() === lang().slice(0, 2)) ? `This device has no ${langName} voices, so English ones are used. Add one in System Settings, Accessibility, Spoken Content, or use ElevenLabs.` :
+    voices.some(v => /premium|enhanced|natural/i.test(v.name)) ? '' :
+    `For more natural voices on a Mac, download a Premium or Enhanced ${langName} voice in System Settings, Accessibility, Spoken Content, then reload this page.`;
 }
 $('voices').addEventListener('change', e => {
   const c = e.target.dataset.c; if (c) { settings.voices[c] = e.target.value; persist(); }
@@ -784,7 +1002,7 @@ function browserSpeak(text, character, done) {
   if (!parts.length) { done(); return; }
   liveUtterances = parts.map((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang();
     u.rate = settings.rate; u.volume = settings.volume;
     if (i === parts.length - 1) { u.onend = done; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') done(); }; }
     return u;
@@ -807,7 +1025,7 @@ let rec = null, recOn = false, recWanted = false, sessionText = [], priorHeard =
 function ensureRec() {
   if (rec || !SR) return;
   rec = new SR();
-  rec.lang = 'en-GB'; rec.continuous = !IOS; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.lang = lang(); rec.continuous = !IOS; rec.interimResults = true; rec.maxAlternatives = 1;
   rec.onresult = e => {
     let firstLive = null;
     for (let i = 0; i < e.results.length; i++) if (!e.results[i].isFinal && firstLive === null) firstLive = i;
@@ -854,7 +1072,7 @@ function stopRec() { recWanted = false; if (rec && recOn) { try { rec.abort(); }
 function markLineStart() {
   // Ignore anything already final (usually the reader's own voice through the speakers).
   baseIdx = (rec && rec._len) || 0;
-  sessionText = []; priorHeard = '';
+  sessionText = []; priorHeard = ''; run.carry = []; run.lineCalls = 0; run.feeding = false; hidePill();
 }
 function heardText() { return (priorHeard + ' ' + sessionText.join(' ')).trim(); }
 // The mic can catch the end of the reader's line through the speakers. Drop any opening words
@@ -868,10 +1086,13 @@ function stripEcho(h, echo) {
   }
   return h;
 }
-function heardWords() { return stripEcho(words(heardText()), run.echo); }
+function rawHeard() { return stripEcho(words(heardText()), run.echo); }
+// Words already said before a "line" call are carried over, so the line is still judged as a whole.
+function heardWords() { return run.carry.concat(rawHeard()); }
 
 // ---------- Run engine ----------
-const run = { idx: firstPlayable(0), active: false, phase: 'idle', token: 0, results: {}, revealed: {}, hintLevel: 0, lineStartAt: 0, timer: null, lastHintAt: 0 };
+const run = { idx: firstPlayable(0), active: false, phase: 'idle', token: 0, results: {}, revealed: {}, hintLevel: 0, lineStartAt: 0, timer: null, lastHintAt: 0,
+  carry: [], lineCalls: 0, feeding: false, echo: null };
 let wakeLock = null;
 
 function firstPrevLine(i) { for (let k = i - 1; k >= 0; k--) if (script.blocks[k].type === 'line') return k; return -1; }
@@ -905,7 +1126,7 @@ function start() {
   step();
 }
 function pause() {
-  run.active = false; haltOutput(); stopRec();
+  run.active = false; run.feeding = false; haltOutput(); stopRec(); hidePill();
   try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
   setPhase('idle', 'Paused');
   renderPage();
@@ -961,8 +1182,19 @@ function listen(b, tok) {
   run.timer = setInterval(() => {
     if (tok !== run.token) return;
     const now = performance.now();
+    if (run.feeding) return;
     // Watchdog: if the session dropped without restarting, start it again.
     if (recWanted && !recOn && now - lastRecStart > 800) startRec();
+    // "Line!": the last word heard is a call for a prompt, and it isn't the next word of the line itself.
+    if (settings.callLine) {
+      const raw = rawHeard(), last = raw[raw.length - 1];
+      if (last && CALL_WORDS.has(last) && lastResultAt && now - lastResultAt > 450) {
+        const before = run.carry.concat(raw.slice(0, -1));
+        const r0 = align(expected, before);
+        let reached = 0; for (const o of r0.ops) if (o.kind === 'ok') reached = o.ei + 1;
+        if (!expected.slice(reached, reached + 2).includes(last)) { feedLine(b, tok, before); return; }
+      }
+    }
     const heard = heardWords();
     const res = align(expected, heard), coverage = res.coverage;
     const silence = lastResultAt ? (now - lastResultAt) / 1000 : 0;
@@ -984,18 +1216,69 @@ function listen(b, tok) {
   }, 120);
 }
 
+// Feed the actor the next few words of their line, out loud and on screen, then listen again.
+// Asking again at the same place gives a longer prompt.
+function feedLine(b, tok, before) {
+  if (!b || b.character !== script.me) return;
+  const expected = words(b.text);
+  if (before === undefined) before = heardWords();
+  const r0 = align(expected, before);
+  let reached = 0; for (const o of r0.ops) if (o.kind === 'ok') reached = o.ei + 1;
+  // Map the normalised position back onto the script's own words.
+  const ws = spoken(b.text).split(/\s+/).filter(Boolean);
+  let n = 0, at = ws.length;
+  for (let k = 0; k < ws.length; k++) { if (n >= reached) { at = k; break; } n += words(ws[k]).length; }
+  if (at >= ws.length) at = 0;
+  const sameSpot = run.lastFeedAt === at && run.lastFeedIdx === run.idx;
+  const count = sameSpot ? 8 : 4;
+  const prompt = ws.slice(at, at + count).join(' ').replace(/[,;:—–-]+$/, '');
+  run.lastFeedAt = at; run.lastFeedIdx = run.idx;
+  run.lineCalls++; run.hintLevel = Math.max(run.hintLevel, 1);
+  run.carry = expected.slice(0, reached);
+  run.feeding = true;
+  showPill(prompt + (at + count < ws.length ? ' …' : ''));
+  setPhase('you', 'Line: ' + prompt);
+  stopRec();
+  const resume = () => {
+    if (tok !== run.token || !run.active) return;
+    run.feeding = false; run.echo = null;
+    priorHeard = ''; sessionText = []; baseIdx = 0; lastResultAt = 0;
+    run.lineStartAt = run.lastHintAt = performance.now();
+    setPhase('you', 'Listening for you');
+    if (SR && !micBlocked) { freshRec(); startRec(); }
+    renderCurrent();
+    setTimeout(() => { if (run.lastFeedIdx === run.idx && !run.feeding) hidePill(); }, 5000);
+  };
+  setTimeout(() => { if (tok === run.token) promptSpeak(prompt, resume); }, IOS ? 350 : 120);
+}
+function promptSpeak(text, done) {
+  // The prompt uses a plain device voice, quieter than the reader, so it reads as a prompt rather than a line.
+  const u = new SpeechSynthesisUtterance(text);
+  const v = voices.find(x => !Object.values(settings.voices).includes(x.voiceURI)) || voices[0];
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang();
+  u.rate = Math.min(1.1, settings.rate); u.volume = Math.max(0.3, settings.volume * 0.8);
+  let fired = false; const fin = () => { if (!fired) { fired = true; done(); } };
+  u.onend = fin; u.onerror = fin;
+  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
+  setTimeout(fin, 1500 + text.length * 120);
+}
+function showPill(text) { const p = $('linePill'); p.innerHTML = '<small>Line</small>' + esc(text); p.hidden = false; }
+function hidePill() { const p = $('linePill'); if (p) p.hidden = true; }
+
 function onHeard() { if (settings.showHeard || settings.mode === 'learn') renderCurrent(); }
 
 function completeMine(b, heard, expected) {
   clearInterval(run.timer); run.timer = null;
   const res = align(expected, heard || heardWords());
-  run.results[run.idx] = { ops: res.ops, coverage: res.coverage, prompted: run.hintLevel > 0 || !!run.revealed[run.idx] };
+  run.results[run.idx] = { ops: res.ops, coverage: res.coverage, prompted: run.hintLevel > 0 || !!run.revealed[run.idx], lineCalls: run.lineCalls };
+  hidePill();
   run.idx++;
   step();
 }
 
 function finish() {
   run.active = false; stopRec();
+  if (tape.recording) setTimeout(() => { if (tape.recording && !run.active) stopTake(); }, 1500);
   try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
   setPhase('idle', 'End of scene');
   renderPage();
@@ -1056,12 +1339,14 @@ function renderPage() {
   if (run.idx >= script.blocks.length && settings.mode === 'learn' && (Object.keys(run.results).length || script.blocks.some(b => b.flag))) html += summaryHTML();
   page.innerHTML = html;
   markCurrent();
+  renderCue();
 }
 function renderCurrent() {
   const el = $('page').querySelector(`.blk[data-i="${run.idx}"]`);
   if (!el) return;
   el.outerHTML = lineHTML(script.blocks[run.idx], run.idx);
   markCurrent(false);
+  renderCue();
 }
 function markCurrent(scroll = true) {
   const els = $('page').querySelectorAll('.blk');
@@ -1072,13 +1357,13 @@ function markCurrent(scroll = true) {
 function summaryHTML() {
   const mine = Object.entries(run.results);
   const clean = r => r.coverage >= 0.999 && !r.ops.some(o => o.kind === 'extra');
-  const perfect = mine.filter(([i, r]) => clean(r) && !run.revealed[i]).length;
-  const off = mine.filter(([i, r]) => !clean(r) || run.revealed[i]);
+  const perfect = mine.filter(([i, r]) => clean(r) && !run.revealed[i] && !r.lineCalls).length;
+  const off = mine.filter(([i, r]) => !clean(r) || run.revealed[i] || r.lineCalls);
   const flagged = script.blocks.map((b, i) => [b, i]).filter(([b]) => b.flag);
   const item = (i, note) => `<li data-cue="${i}">${esc(spoken(script.blocks[i].text).slice(0, 70))}… ${note}</li>`;
   return `<div class="panel summary" style="margin-top:28px;font-family:var(--font-ui)"><h2>Run complete</h2>
     ${mine.length ? `<p style="margin:0 0 8px">${perfect} of ${mine.length} lines word perfect without looking.${off.length ? ' Lines to work on:' : ''}</p>
-    <ul style="margin:0 0 12px;padding-left:18px">${off.map(([i, r]) => item(i, run.revealed[i] ? '<span class="score">looked</span>' : `<span class="score">${Math.round(r.coverage * 100)}%</span>`)).join('')}</ul>` : ''}
+    <ul style="margin:0 0 12px;padding-left:18px">${off.map(([i, r]) => item(i, run.revealed[i] ? '<span class="score">looked</span>' : r.lineCalls ? `<span class="score">called line${r.lineCalls > 1 ? ' ×' + r.lineCalls : ''}</span>` : `<span class="score">${Math.round(r.coverage * 100)}%</span>`)).join('')}</ul>` : ''}
     ${flagged.length ? `<p style="margin:0 0 8px;color:var(--miss);font-weight:600">Flagged lines to return to:</p>
     <ul style="margin:0;padding-left:18px">${flagged.map(([, i]) => item(i, '')).join('')}</ul>` : ''}
     <p class="hint" style="margin-top:10px">Struck-through words were missed, italic words were added. Click a line to run it from its cue.</p></div>`;
@@ -1170,20 +1455,21 @@ $('addDir').onclick = () => { script.blocks.push({ type: 'action', text: '' }); 
 $('goRehearse').onclick = () => showView('run');
 
 function useBlocks(blocks, title) {
-  script = { id: 's' + Date.now(), title, blocks, me: null };
+  script = { id: 's' + Date.now(), title, blocks, me: null, lang: detectLang(blocks) };
   const chars = characters();
   // Guess: the character with the most lines is usually the one being taped.
   script.me = chars[0] || null;
   run.results = {}; run.idx = firstPlayable(0);
   assignVoices(); assignEl(); persist(); renderEditor(); renderVoices(); renderPage();
-  $('importMsg').textContent = `Found ${blocks.filter(b => b.type === 'line').length} lines for ${chars.length} characters. Check the list below and pick your character.`;
+  applyLang();
+  $('importMsg').textContent = `Found ${blocks.filter(b => b.type === 'line').length} lines for ${chars.length} characters${script.lang.startsWith('en') ? '' : ' in ' + $('langPick').selectedOptions[0].textContent}. Check the list below and pick your character.`;
 }
 
 // ---------- Moving a script between devices ----------
 // Each device keeps its own scripts, so a script travels as a small block of text (clipboard or .json file).
 function sharedText() {
   const { id, title, blocks, me } = script;
-  return JSON.stringify({ app: 'self-tape-reader', v: 1, script: { id, title, blocks, me } });
+  return JSON.stringify({ app: 'self-tape-reader', v: 1, script: { id, title, blocks, me, lang: lang() } });
 }
 function importShared(text) {
   text = (text || '').trim();
@@ -1192,7 +1478,8 @@ function importShared(text) {
   if (!d || d.app !== 'self-tape-reader' || !d.script || !Array.isArray(d.script.blocks)) return false;
   const s = d.script;
   if (run.active) pause();
-  script = { id: s.id || 's' + Date.now(), title: s.title || 'Untitled', blocks: s.blocks, me: s.me || null };
+  script = { id: s.id || 's' + Date.now(), title: s.title || 'Untitled', blocks: s.blocks, me: s.me || null, lang: s.lang || detectLang(s.blocks) };
+  applyLang();
   // Sending the same script again replaces the old copy rather than adding a second one.
   recent = recent.filter(x => x.id !== script.id);
   recent.unshift(script);
@@ -1224,6 +1511,38 @@ $('sendFile').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const OCR_LANG = { en: 'eng', fr: 'fra', de: 'deu', es: 'spa' };
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('the text reader did not load')); document.head.appendChild(el); });
+}
+// Read a scanned PDF: draw each page, recognise its text, and keep each line's position in PDF points
+// so the screenplay layout rules work just as they do for a typed PDF.
+async function ocrPDF(pdf, msg, code = 'eng') {
+  msg.textContent = 'This PDF is a scan. Getting the text reader ready…';
+  if (!window.Tesseract) await loadScript(TESS_URL);
+  const worker = await Tesseract.createWorker(code);
+  const out = [];
+  try {
+    for (let p = 1; p <= pdf.numPages; p++) {
+      msg.textContent = `Reading scanned page ${p} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(p), scale = 2.5, vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas'); canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const { data } = await worker.recognize(canvas);
+      const rows = [];
+      for (const l of data.lines || []) {
+        const t = l.text.replace(/[|_~]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!t || l.confidence < 35 || !/[\p{L}]{2}/u.test(t)) continue;
+        rows.push({ page: p, x: l.bbox.x0 / scale, y: (vp.height - l.bbox.y0) / scale, text: t });
+      }
+      rows.sort((a, b) => b.y - a.y || a.x - b.x);
+      out.push(...rows);
+    }
+  } finally { worker.terminate(); }
+  return out;
+}
 async function importPDF(file) {
   const msg = $('importMsg');
   if (!window.pdfjsLib) { msg.textContent = 'The PDF reader did not load. Check your internet connection and reload.'; return; }
@@ -1238,7 +1557,17 @@ async function importPDF(file) {
       chars += items.reduce((n, i) => n + i.str.trim().length, 0);
       lines.push(...groupItemsToLines(items, p));
     }
-    if (chars < 20) { msg.textContent = 'This PDF has no readable text, which usually means it is a scan. Use Paste text instead.'; return; }
+    if (chars < 20) {
+      // A scan: read the page images instead. The text reader is fetched the first time it's needed.
+      try {
+        lines = await ocrPDF(pdf, msg);
+        // Read in English first; if the scene turns out to be in another language, read it again in that one.
+        const guess = detectLang(lines.map(l => l.text).join(' '));
+        if (!guess.startsWith('en')) lines = await ocrPDF(pdf, msg, OCR_LANG[guess.slice(0, 2)]);
+      }
+      catch (e) { msg.textContent = 'This PDF is a scan and the text reader could not run (' + (e.message || e) + '). Check your internet connection, or use Paste text instead.'; return; }
+      if (lines.length < 3) { msg.textContent = 'Could not read any text in this scan. A sharper scan works best, or use Paste text instead.'; return; }
+    }
     let blocks = parseScriptLines(lines);
     if (!blocks || blocks.filter(b => b.type === 'line').length < 2) blocks = parsePlainText(lines.map(l => l.text).join('\n'));
     useBlocks(blocks, file.name.replace(/\.pdf$/i, '').replace(/\.fdx$/i, ''));
@@ -1262,17 +1591,330 @@ $('pasteOk').onclick = () => {
   if (blocks.length) useBlocks(blocks, 'Pasted scene');
 };
 
+// ---------- Record a self-tape ----------
+// The camera runs in the page. Press record: a countdown, then the scene runs from the top and
+// recording stops shortly after the last line. Takes are kept in this browser (IndexedDB).
+const tape = { stream: null, recorder: null, chunks: [], recording: false, startAt: 0, tick: null, countdown: null, mime: '' };
+let takes = load('str.takes', []);
+function recBanner(msg) { const b = $('recBanner'); b.textContent = msg || ''; b.hidden = !msg; }
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+}
+async function startCamera() {
+  if (tape.stream) return;
+  const nocam = $('nocam');
+  nocam.hidden = false; nocam.textContent = 'Starting the camera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { nocam.textContent = 'This browser cannot use the camera here. Open the app in Safari or Chrome over https.'; return; }
+  const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  if (settings.camId) video.deviceId = { exact: settings.camId }; else video.facingMode = 'user';
+  // Echo cancellation off, so the reader can be heard on the tape as well as you.
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  if (settings.micId) audio.deviceId = { exact: settings.micId };
+  try {
+    tape.stream = await navigator.mediaDevices.getUserMedia({ video, audio });
+  } catch (e) {
+    if ((settings.camId || settings.micId) && e.name === 'OverconstrainedError') { settings.camId = settings.micId = ''; persist(); return startCamera(); }
+    nocam.textContent = e.name === 'NotAllowedError' ? 'Camera access was refused. Allow the camera and microphone for this page, then come back to Record.' : 'The camera did not start (' + (e.message || e.name) + ').';
+    return;
+  }
+  if ($('view-rec').hidden) { stopCamera(); return; }
+  const cam = $('cam');
+  cam.srcObject = tape.stream;
+  cam.onloadedmetadata = () => { $('stage').classList.toggle('portrait', cam.videoHeight > cam.videoWidth); cam.play().catch(() => {}); };
+  nocam.hidden = true;
+  listDevices();
+}
+function stopCamera() {
+  if (tape.recording) return;
+  if (tape.stream) tape.stream.getTracks().forEach(t => t.stop());
+  tape.stream = null; $('cam').srcObject = null;
+}
+async function listDevices() {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const fill = (sel, kind, cur, label) => {
+      const list = all.filter(d => d.kind === kind);
+      const active = tape.stream && tape.stream.getTracks().find(t => t.kind === (kind === 'videoinput' ? 'video' : 'audio'));
+      const activeId = active && active.getSettings ? active.getSettings().deviceId : cur;
+      sel.innerHTML = list.map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === activeId ? ' selected' : ''}>${esc(d.label || label + ' ' + (i + 1))}</option>`).join('');
+      sel.hidden = list.length < 2;
+    };
+    fill($('camPick'), 'videoinput', settings.camId, 'Camera');
+    fill($('micPick'), 'audioinput', settings.micId, 'Microphone');
+  } catch (e) {}
+}
+$('camPick').onchange = e => { settings.camId = e.target.value; persist(); if (!tape.recording) { stopCamera(); startCamera(); } };
+$('micPick').onchange = e => { settings.micId = e.target.value; persist(); if (!tape.recording) { stopCamera(); startCamera(); } };
+$('recMirror').checked = settings.recMirror;
+$('recMirror').onchange = e => { settings.recMirror = e.target.checked; persist(); $('cam').classList.toggle('mirror', settings.recMirror); };
+$('cam').classList.toggle('mirror', settings.recMirror);
+$('recFromTop').checked = settings.recFromTop;
+$('recFromTop').onchange = e => { settings.recFromTop = e.target.checked; persist(); };
+
+function fmtTime(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function renderCue() {
+  const box = $('cue'); if (!box || $('view-rec').hidden) return;
+  if (!script.me) { box.innerHTML = '<div class="curl">Pick your character on the Script tab first.</div>'; return; }
+  const i = run.idx;
+  if (i >= script.blocks.length) { box.innerHTML = '<div class="curl">End of scene</div>'; return; }
+  const b = script.blocks[i], p = firstPrevLine(i);
+  const pb = p >= 0 ? script.blocks[p] : null;
+  const who = x => `<span class="who2 ${x.character === script.me ? 'y' : 'r'}">${esc(x.character)}</span>`;
+  const txt = x => x.character === script.me && !settings.showMine ? '<i>Your line</i>' : esc(x.text);
+  box.innerHTML = (pb ? `<div class="prevl">${esc(pb.character)}: ${esc(spoken(pb.text))}</div>` : '') +
+    `<div class="curl">${b.type === 'line' ? who(b) + txt(b) : esc(b.text)}</div>`;
+}
+function cancelCountdown() { clearInterval(tape.countdown); tape.countdown = null; $('countdown').hidden = true; }
+function recordTake() {
+  if (tape.countdown) { cancelCountdown(); return; }
+  if (tape.recording) { stopTake(); return; }
+  recBanner('');
+  if (!script.me) { recBanner('Pick your character on the Script tab first.'); return; }
+  if (!tape.stream) { recBanner('The camera is not on yet. Allow the camera and microphone, then try again.'); startCamera(); return; }
+  tape.mime = pickMime();
+  if (tape.mime === null) { recBanner('This browser cannot record video. Use Safari on iPhone or Chrome on a computer.'); return; }
+  unlockAudio();
+  if (run.active) pause();
+  if (settings.mode === 'learn') setMode('tape');
+  let n = 3; const cd = $('countdown'); cd.textContent = n; cd.hidden = false;
+  tape.countdown = setInterval(() => {
+    n--;
+    if (n > 0) { cd.textContent = n; return; }
+    cancelCountdown();
+    beginTake();
+  }, 1000);
+}
+function beginTake() {
+  try {
+    tape.recorder = new MediaRecorder(tape.stream, Object.assign({ videoBitsPerSecond: 8000000 }, tape.mime ? { mimeType: tape.mime } : {}));
+  } catch (e) {
+    try { tape.recorder = new MediaRecorder(tape.stream); } catch (e2) { recBanner('Recording did not start (' + e2.message + ').'); return; }
+  }
+  tape.chunks = [];
+  tape.recorder.ondataavailable = e => { if (e.data && e.data.size) tape.chunks.push(e.data); };
+  tape.recorder.onstop = () => {
+    const type = (tape.recorder && tape.recorder.mimeType) || tape.mime || 'video/webm';
+    const blob = new Blob(tape.chunks, { type: type.split(';')[0] });
+    tape.chunks = [];
+    if (blob.size) saveTake(blob, (performance.now() - tape.startAt) / 1000);
+  };
+  tape.recorder.start(1000);
+  tape.recording = true; tape.startAt = performance.now();
+  $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Stop recording');
+  const t = $('recTime'); t.hidden = false; t.textContent = '0:00';
+  tape.tick = setInterval(() => { t.textContent = fmtTime((performance.now() - tape.startAt) / 1000); }, 250);
+  if (settings.recFromTop) { run.results = {}; run.revealed = {}; run.idx = firstPlayable(0); }
+  else if (run.idx >= script.blocks.length) run.idx = firstPlayable(0);
+  // A moment of quiet before the first line, so the tape doesn't open mid-word.
+  setTimeout(() => { if (tape.recording) start(); }, 700);
+}
+function stopTake() {
+  if (!tape.recording) return;
+  tape.recording = false;
+  if (run.active) pause();
+  clearInterval(tape.tick); $('recTime').hidden = true;
+  $('recBtn').classList.remove('on'); $('recBtn').setAttribute('aria-label', 'Record a take');
+  try { tape.recorder.state !== 'inactive' && tape.recorder.stop(); } catch (e) {}
+}
+async function saveTake(blob, dur) {
+  const sid = script.id || 'example';
+  const n = takes.filter(t => t.scriptId === sid).reduce((m, t) => Math.max(m, t.n || 0), 0) + 1;
+  const meta = { id: 't' + Date.now(), scriptId: sid, title: script.title || 'Untitled', me: script.me, n, at: Date.now(), dur, type: blob.type, size: blob.size };
+  const ok = await idbPut(meta.id, blob, 'takes');
+  if (!ok) { recBanner('There was no room to keep this take on the device. Delete some old takes and try again.'); return; }
+  takes.unshift(meta); save('str.takes', takes);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  renderTakes();
+}
+function takeName(t) {
+  const ext = /mp4/.test(t.type) ? 'mp4' : /quicktime/.test(t.type) ? 'mov' : 'webm';
+  return `${t.title} - ${t.me || 'me'} - Take ${t.n}.${ext}`.replace(/[\\/:*?"<>|]+/g, '');
+}
+const takeURLs = new Map();
+async function takeURL(id) {
+  if (takeURLs.has(id)) return takeURLs.get(id);
+  const blob = await idbGet(id, 'takes'); if (!blob) return null;
+  const u = URL.createObjectURL(blob); takeURLs.set(id, u); return u;
+}
+function renderTakes() {
+  const sid = script.id || 'example';
+  const list = takes.filter(t => t.scriptId === sid);
+  const others = takes.length - list.length;
+  $('takes').innerHTML = list.map(t => `<div class="take${t.best ? ' best' : ''}" data-id="${t.id}">
+      <video preload="metadata" playsinline muted data-v="${t.id}"></video>
+      <div class="meta"><b>Take ${t.n}${t.best ? ' <span class="star">★ best</span>' : ''}</b>${new Date(t.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${fmtTime(t.dur)} · ${(t.size / 1048576).toFixed(1)} MB</div>
+      <div class="acts"><button class="btn small" data-act="play">Play</button><button class="btn small" data-act="save">Save</button>
+      <button class="btn small" data-act="best">${t.best ? 'Unmark' : 'Best'}</button><button class="btn small" data-act="del">Delete</button></div></div>`).join('')
+    || '<p class="hint">No takes of this scene yet.</p>';
+  $('takesHint').textContent = 'Takes stay on this device. Use Save to put one in Photos or your Downloads.' + (others ? ` ${others} take${others === 1 ? '' : 's'} of other scenes are kept with those scripts.` : '');
+  $('takes').querySelectorAll('video[data-v]').forEach(async v => { const u = await takeURL(v.dataset.v); if (u) v.src = u + '#t=0.5'; });
+}
+$('takes').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const id = btn.closest('[data-id]').dataset.id, t = takes.find(x => x.id === id); if (!t) return;
+  const act = btn.dataset.act;
+  if (act === 'play') { const u = await takeURL(id); if (u) { $('playVid').src = u; $('playModal').hidden = false; $('playVid').play().catch(() => {}); } }
+  else if (act === 'best') { t.best = !t.best; save('str.takes', takes); renderTakes(); }
+  else if (act === 'del') {
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Sure?'; btn.style.color = 'var(--miss)'; setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ''; btn.textContent = 'Delete'; btn.style.color = ''; } }, 3000); return; }
+    takes = takes.filter(x => x.id !== id); save('str.takes', takes); idbDel(id, 'takes');
+    if (takeURLs.has(id)) { URL.revokeObjectURL(takeURLs.get(id)); takeURLs.delete(id); }
+    renderTakes();
+  } else if (act === 'save') {
+    const blob = await idbGet(id, 'takes'); if (!blob) return;
+    const file = new File([blob], takeName(t), { type: blob.type || t.type });
+    // On a phone, Share opens the sheet with Save Video. On a computer the file downloads.
+    if (IOS && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+});
+$('playClose').onclick = () => { $('playVid').pause(); $('playModal').hidden = true; };
+$('recBtn').onclick = recordTake;
+
+// ---------- Auditions ----------
+const STATUSES = [['seen', 'Auditioned'], ['waiting', 'Waiting to hear'], ['recalled', 'Recalled'], ['pencilled', 'Pencilled'], ['booked', 'Booked'], ['released', 'Not this time']];
+const YES = new Set(['recalled', 'pencilled', 'booked']);
+let auditions = load('str.auditions', []);
+let audYear = String(new Date().getFullYear()), editingAud = null;
+const statusName = k => (STATUSES.find(s => s[0] === k) || STATUSES[0])[1];
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+function saveAud() { auditions.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)); save('str.auditions', auditions); }
+function audInYear() { return audYear === 'all' ? auditions : auditions.filter(a => a.date.startsWith(audYear)); }
+function tally(list, key) {
+  const m = new Map();
+  for (const a of list) { const k = (a[key] || '').trim(); if (k) m.set(k, (m.get(k) || 0) + 1); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+function barsHTML(rows, empty) {
+  if (!rows.length) return `<p class="hint">${empty}</p>`;
+  const max = rows[0][1];
+  return rows.slice(0, 6).map(([k, n]) => `<div class="bar"><span class="nm" title="${esc(k)}">${esc(k)}</span><i style="width:${Math.round(n / max * 100)}%"></i><b>${n}</b></div>`).join('');
+}
+function renderAud() {
+  const years = [...new Set(auditions.map(a => a.date.slice(0, 4)).concat(String(new Date().getFullYear())))].sort().reverse();
+  $('audYear').innerHTML = years.map(y => `<option${y === audYear ? ' selected' : ''}>${y}</option>`).join('') + `<option value="all"${audYear === 'all' ? ' selected' : ''}>All time</option>`;
+  const list = audInYear();
+  const yes = list.filter(a => YES.has(a.status)).length, booked = list.filter(a => a.status === 'booked').length;
+  $('audStats').innerHTML = [[list.length, 'Auditions'], [yes, 'Recalls and up'], [booked, 'Booked'], [list.length ? Math.round(booked / list.length * 100) + '%' : '–', 'Booking rate']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('audWho').innerHTML = barsHTML(tally(list, 'casting'), 'Add the casting director when you log an audition to see who calls you in most.');
+  $('audVia').innerHTML = barsHTML(tally(list, 'via'), 'Nothing logged yet.');
+  let html = '', month = '';
+  for (const a of list) {
+    const d = new Date(a.date + 'T12:00:00');
+    const m = d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    if (m !== month) { month = m; html += `<div class="month">${esc(m)}</div>`; }
+    html += `<div class="aud" data-aud="${a.id}"><div class="d"><b>${d.getDate()}</b>${d.toLocaleDateString([], { weekday: 'short' })}</div>
+      <div class="t"><b>${esc(a.project)}</b><span>${esc([a.role, a.type, a.casting, a.format].filter(Boolean).join(' · '))}</span></div>
+      <span class="badge ${a.status}">${esc(statusName(a.status))}</span></div>`;
+  }
+  $('audList').innerHTML = html || `<div class="panel"><p style="margin:0 0 6px"><b>No auditions logged${audYear === 'all' ? '' : ' in ' + audYear}.</b></p><p class="hint">Log each one as it comes in, then update where it got to. Over a year this shows how many you've done, who calls you in most and how many you booked.</p></div>`;
+  if (!$('audWrapped').hidden) renderWrapped();
+}
+function renderWrapped() {
+  const list = audInYear();
+  const label = audYear === 'all' ? 'All time' : audYear;
+  if (!list.length) { $('audWrapped').innerHTML = `<div class="wrapped"><h3>${label} in review</h3><p>Nothing logged yet.</p></div>`; return; }
+  const yes = list.filter(a => YES.has(a.status)).length, booked = list.filter(a => a.status === 'booked');
+  const byMonth = tally(list.map(a => ({ m: new Date(a.date + 'T12:00:00').toLocaleDateString([], { month: 'long' }) })), 'm');
+  const cd = tally(list, 'casting')[0], type = tally(list, 'type')[0];
+  const tapes = list.filter(a => a.format === 'Self-tape').length;
+  const facts = [];
+  if (byMonth[0]) facts.push(`Busiest month: <b>${esc(byMonth[0][0])}</b>, with ${byMonth[0][1]} audition${byMonth[0][1] === 1 ? '' : 's'}.`);
+  if (cd) facts.push(`<b>${esc(cd[0])}</b> called you in most, ${cd[1]} time${cd[1] === 1 ? '' : 's'}.`);
+  if (type) facts.push(`Mostly <b>${esc(type[0])}</b> (${type[1]} of ${list.length}).`);
+  facts.push(`${tapes} self-tape${tapes === 1 ? '' : 's'} and ${list.length - tapes} in the room or on Zoom.`);
+  if (booked.length) facts.push('Booked: ' + booked.map(a => `<b>${esc(a.project)}</b>${a.role ? ' as ' + esc(a.role) : ''}`).join(', ') + '.');
+  $('audWrapped').innerHTML = `<div class="wrapped"><h3>${label} in review</h3><p>Every audition counts, booked or not.</p>
+    <div class="big"><div><b>${list.length}</b><span>Auditions</span></div><div><b>${yes}</b><span>Yeses</span></div><div><b>${booked.length}</b><span>Booked</span></div></div>
+    <ul>${facts.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
+}
+function openAud(a, preset) {
+  editingAud = a ? a.id : null;
+  const v = a || Object.assign({ date: today(), status: 'seen', type: 'TV', via: 'Agent', format: 'Self-tape', project: '', role: '', casting: '', notes: '', scriptId: '' }, preset || {});
+  $('audFormTitle').textContent = a ? 'Edit audition' : 'Log audition';
+  $('aStatus').innerHTML = STATUSES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  const scripts = [...recent]; if (!script.example && !scripts.includes(script)) scripts.unshift(script);
+  $('aScript').innerHTML = '<option value="">None</option>' + scripts.map(s => `<option value="${esc(s.id)}">${esc(s.title || 'Untitled')}</option>`).join('');
+  $('castingList').innerHTML = tally(auditions, 'casting').map(([k]) => `<option value="${esc(k)}">`).join('');
+  $('aDate').value = v.date; $('aStatus').value = v.status; $('aProject').value = v.project; $('aRole').value = v.role || '';
+  $('aType').value = v.type || 'Other'; $('aCasting').value = v.casting || ''; $('aVia').value = v.via || 'Agent'; $('aFormat').value = v.format || 'Self-tape';
+  $('aScript').value = v.scriptId || ''; $('aNotes').value = v.notes || '';
+  $('audDelete').hidden = !a; $('audDelete').textContent = 'Delete'; $('audDelete').dataset.sure = '';
+  $('audModal').hidden = false; $('aProject').focus();
+}
+$('audForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = { date: $('aDate').value || today(), status: $('aStatus').value, project: $('aProject').value.trim(), role: $('aRole').value.trim(), type: $('aType').value,
+    casting: $('aCasting').value.trim(), via: $('aVia').value, format: $('aFormat').value, scriptId: $('aScript').value, notes: $('aNotes').value.trim() };
+  if (!v.project) { $('aProject').focus(); return; }
+  const old = auditions.find(a => a.id === editingAud);
+  if (old) Object.assign(old, v); else auditions.push(Object.assign({ id: 'a' + Date.now() }, v));
+  saveAud(); $('audModal').hidden = true;
+  audYear = v.date.slice(0, 4) === audYear || audYear === 'all' ? audYear : v.date.slice(0, 4);
+  if ($('view-aud').hidden) showView('aud'); else renderAud();
+});
+$('audCancel').onclick = () => { $('audModal').hidden = true; };
+$('audDelete').onclick = () => {
+  const b = $('audDelete');
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete for good?'; return; }
+  auditions = auditions.filter(a => a.id !== editingAud); saveAud(); $('audModal').hidden = true; renderAud();
+};
+$('audList').addEventListener('click', e => { const r = e.target.closest('[data-aud]'); if (r) openAud(auditions.find(a => a.id === r.dataset.aud)); });
+$('audNew').onclick = () => openAud(null);
+$('logAud').onclick = () => openAud(null, script.example ? {} : { project: script.title || '', scriptId: script.id, format: 'Self-tape' });
+$('audYear').onchange = e => { audYear = e.target.value; renderAud(); };
+$('audWrappedBtn').onclick = () => { const w = $('audWrapped'); w.hidden = !w.hidden; $('audWrappedBtn').textContent = w.hidden ? 'Year in review' : 'Hide review'; if (!w.hidden) renderWrapped(); };
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('audCsv').onclick = () => {
+  const cols = ['date', 'project', 'role', 'type', 'casting', 'via', 'format', 'status', 'notes'];
+  const q = x => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+  const rows = [cols.join(',')].concat(auditions.map(a => cols.map(c => q(c === 'status' ? statusName(a.status) : a[c])).join(',')));
+  download('Auditions.csv', rows.join('\r\n'), 'text/csv');
+};
+$('audJson').onclick = () => download('Auditions backup.json', JSON.stringify({ app: 'self-tape-reader', kind: 'auditions', v: 1, auditions }), 'application/json');
+$('audImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.kind !== 'auditions' || !Array.isArray(d.auditions)) throw new Error();
+    let added = 0;
+    for (const a of d.auditions) { if (a && a.id && a.date && !auditions.some(x => x.id === a.id)) { auditions.push(a); added++; } }
+    saveAud(); renderAud(); $('audMsg').textContent = `Restored ${added} audition${added === 1 ? '' : 's'}.`;
+  } catch (err) { $('audMsg').textContent = 'That file is not an auditions backup.'; }
+};
+
 // ---------- Controls ----------
 function showView(v) {
-  $('view-script').hidden = v !== 'script'; $('view-run').hidden = v !== 'run'; $('dock').hidden = v !== 'run';
-  $('tab-script').setAttribute('aria-selected', v === 'script'); $('tab-run').setAttribute('aria-selected', v === 'run');
-  if (v === 'script' && run.active) pause();
+  if (!['script', 'run', 'rec', 'aud'].includes(v)) v = 'run';
+  const was = ['script', 'run', 'rec', 'aud'].find(k => !$('view-' + k).hidden);
+  if (was === 'rec' && v !== 'rec') { if (tape.recording) stopTake(); cancelCountdown(); stopCamera(); }
+  for (const k of ['script', 'run', 'rec', 'aud']) { $('view-' + k).hidden = v !== k; $('tab-' + k).setAttribute('aria-selected', v === k); }
+  $('dock').hidden = v !== 'run';
+  if ((v === 'script' || v === 'aud') && run.active) pause();
   if (v === 'run') renderPage();
+  if (v === 'rec') { startCamera(); renderTakes(); renderCue(); }
+  if (v === 'aud') renderAud();
   save('str.view', v);
   window.scrollTo(0, 0);
 }
 $('tab-script').onclick = () => showView('script');
 $('tab-run').onclick = () => showView('run');
+$('tab-rec').onclick = () => showView('rec');
+$('tab-aud').onclick = () => showView('aud');
+$('lineBtn').onclick = () => { if (run.active && run.phase === 'you' && !run.feeding) feedLine(script.blocks[run.idx], run.token); };
+function applyLang() {
+  $('langPick').value = lang();
+  pickVoicePool(); assignVoices(); renderVoices();
+  if (rec && !run.active) freshRec();
+}
+$('langPick').onchange = e => { script.lang = e.target.value; persist(); applyLang(); };
 $('playBtn').onclick = () => run.active ? pause() : start();
 $('nextBtn').onclick = next;
 $('backBtn').onclick = () => goTo(prevPlayable(run.idx));
@@ -1318,11 +1960,14 @@ for (const [k, f] of Object.entries(sliders)) {
   const el = $(k); el.value = settings[k]; $(k + 'Out').textContent = f(settings[k]);
   el.addEventListener('input', () => { settings[k] = +el.value; $(k + 'Out').textContent = f(el.value); persist(); });
 }
-for (const k of ['showMine', 'showHeard']) { const el = $(k); el.checked = settings[k]; el.addEventListener('change', () => { settings[k] = el.checked; persist(); renderPage(); }); }
+for (const k of ['showMine', 'showHeard', 'callLine']) { const el = $(k); el.checked = settings[k]; el.addEventListener('change', () => { settings[k] = el.checked; persist(); renderPage(); }); }
 
 document.addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('pasteModal').hidden || $('view-run').hidden) return;
-  if (e.key === ' ') { e.preventDefault(); run.active ? pause() : start(); }
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('pasteModal').hidden || !$('audModal').hidden || !$('playModal').hidden) return;
+  const inRec = !$('view-rec').hidden;
+  if ($('view-run').hidden && !inRec) return;
+  if (e.key === ' ') { e.preventDefault(); if (inRec) recordTake(); else run.active ? pause() : start(); }
+  else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); $('lineBtn').onclick(); }
   else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(prevPlayable(run.idx)); }
 });
@@ -1339,6 +1984,7 @@ if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged
 setMode(settings.mode);
 $('scriptPick').addEventListener('change', e => switchScript(e.target.value));
 renderEditor();
+applyLang();
 setEngine(settings.engine);
 showView(load('str.view', 'run'));
 setPhase('idle', script.me ? 'Ready. Press Start or Space' : 'Pick your character on the Script tab');
