@@ -198,6 +198,9 @@ kbd { font-family: var(--font-ui); font-size: 11px; border: 1px solid var(--line
 .sheet select { width: 100%; }
 .takesheet { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; width: min(760px, calc(100% - 32px)); }
 body.recmode { overflow: hidden; }
+html.nativecam, html.nativecam body { background: transparent !important; }
+html.nativecam .stage { background: transparent; }
+html.nativecam #cam { display: none; }
 body.recmode .top, body.recmode .dock { display: none !important; }
 .takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .take { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
@@ -490,6 +493,54 @@ body.recmode .top, body.recmode .dock { display: none !important; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+// ---- Inside the iPhone app ----
+// The iPhone app (ios/ in the repo) shows this page and gives it Apple's own speech recognition, voices and
+// camera, which work far better than Safari's. The page talks to it through window.webkit.messageHandlers.reader,
+// and the app answers by calling window.__nativeEmit.
+const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.reader);
+const nativeOn = {};
+function native(cmd, data) { try { window.webkit.messageHandlers.reader.postMessage(Object.assign({ cmd }, data || {})); } catch (e) {} }
+window.__nativeEmit = m => { const h = nativeOn[m && m.type]; if (h) h(m); };
+if (NATIVE) {
+  document.documentElement.classList.add('native');
+  // A stand-in for the browser's SpeechRecognition. Apple's recogniser keeps one growing transcript;
+  // it is split into phrases at pauses so it reads like Chrome's results, which the cueing logic expects.
+  let srSeq = 0, srCur = null;
+  class NativeSR {
+    constructor() { this.id = ++srSeq; this.lang = 'en-GB'; this.results = []; this.nIdx = -1; this.skip = 0; this.pauseT = null; }
+    start() { srCur = this; this.results = []; this.nIdx = -1; this.skip = 0; native('srStart', { id: this.id, lang: this.lang }); }
+    abort() { clearTimeout(this.pauseT); native('srStop', { id: this.id }); }
+    stop() { this.abort(); }
+    // Close the current phrase, so anything heard from now on lands in a new result.
+    freeze() {
+      const last = this.results[this.results.length - 1];
+      if (!last || last.isFinal) return;
+      last.isFinal = true;
+      this.skip += (last[0].transcript.match(/\S+/g) || []).length;
+      this.fire(true);
+    }
+    // A phrase closed at a pause is not new speech, so it is flagged and doesn't reset the silence timer.
+    fire(frozen) { if (this.onresult) this.onresult({ results: this.results, frozen: !!frozen }); }
+    take(m) {
+      if (m.i !== this.nIdx) { this.freeze(); this.nIdx = m.i; this.skip = 0; }
+      const ws = (m.text.match(/\S+/g) || []).slice(this.skip);
+      let last = this.results[this.results.length - 1];
+      if (!last || last.isFinal) { if (!ws.length) return; last = [{ transcript: '' }]; last.isFinal = false; this.results.push(last); }
+      last[0] = { transcript: ws.join(' ') };
+      if (m.final) { last.isFinal = true; this.skip += ws.length; }
+      this.fire();
+      clearTimeout(this.pauseT);
+      if (!m.final) this.pauseT = setTimeout(() => { if (srCur === this) this.freeze(); }, 700);
+    }
+  }
+  nativeOn.srStart = m => { if (srCur && srCur.id === m.id && srCur.onstart) srCur.onstart(); };
+  nativeOn.srResult = m => { if (srCur && srCur.id === m.id) srCur.take(m); };
+  nativeOn.srEnd = m => { if (srCur && srCur.id === m.id && srCur.onend) srCur.onend(); };
+  nativeOn.srError = m => { if (srCur && srCur.id === m.id && srCur.onerror) srCur.onerror({ error: m.error }); };
+  window.SpeechRecognition = NativeSR;
+}
+</script>
+<script>
 // ---- Script parsing and word matching (pure functions) ----
 
 // Group pdf.js text items into visual lines. items: [{str, x, y, w}] for one page.
@@ -772,7 +823,8 @@ function switchScript(id) {
 
 // ---------- Voices ----------
 const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical|Pipe Organ|Junior|Ralph|Fred|Kathy|Princess|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy/i;
-let voices = [], allVoices = [];
+let voices = [], allVoices = [], nativeVoices = [];
+nativeOn.voices = m => { nativeVoices = m.list || []; loadVoices(); };
 // Only voices for the scene's language are offered. If the device has none, fall back to English.
 function pickVoicePool() {
   const two = lang().slice(0, 2).toLowerCase();
@@ -789,7 +841,7 @@ function voiceScore(v) {
   return s;
 }
 function loadVoices() {
-  allVoices = speechSynthesis.getVoices().filter(v => !NOVELTY.test(v.name));
+  allVoices = (NATIVE ? nativeVoices : speechSynthesis.getVoices()).filter(v => !NOVELTY.test(v.name));
   pickVoicePool();
   assignVoices();
   renderVoices();
@@ -958,7 +1010,7 @@ function renderVoices() {
     updatePrepare();
     return;
   }
-  if (!('speechSynthesis' in window)) { box.innerHTML = '<p class="hint">This browser has no built-in voices. Use Chrome.</p>'; return; }
+  if (!NATIVE && !('speechSynthesis' in window)) { box.innerHTML = '<p class="hint">This browser has no built-in voices. Use Chrome.</p>'; return; }
   if (!voices.length) { box.innerHTML = '<p class="hint">Loading voices…</p>'; return; }
   box.innerHTML = others.map(c => `<div class="voice-row"><span class="lbl">${esc(c)}</span>
     <select data-c="${esc(c)}" aria-label="Voice for ${esc(c)}">${voices.map(v => `<option value="${esc(v.voiceURI)}"${settings.voices[c] === v.voiceURI ? ' selected' : ''}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, ''))} · ${esc(v.lang)}</option>`).join('')}</select>
@@ -966,6 +1018,7 @@ function renderVoices() {
   const langName = $('langPick').selectedOptions[0] ? $('langPick').selectedOptions[0].textContent.replace(/ \(.*\)/, '') : 'English';
   $('voiceHint').textContent = !voices.some(v => v.lang.slice(0, 2).toLowerCase() === lang().slice(0, 2)) ? `This device has no ${langName} voices, so English ones are used. Add one in System Settings, Accessibility, Spoken Content, or use ElevenLabs.` :
     voices.some(v => /premium|enhanced|natural/i.test(v.name)) ? '' :
+    NATIVE ? `For more natural voices, download an Enhanced or Premium ${langName} voice in the iPhone's Settings, Accessibility, Spoken Content, Voices, then reopen the app.` :
     `For more natural voices on a Mac, download a Premium or Enhanced ${langName} voice in System Settings, Accessibility, Spoken Content, then reload this page.`;
 }
 $('voices').addEventListener('change', e => {
@@ -975,7 +1028,7 @@ $('voices').addEventListener('change', e => {
 $('voices').addEventListener('click', e => {
   const c = e.target.dataset.test; if (!c) return;
   const i = script.blocks.findIndex(b => b.type === 'line' && b.character === c);
-  speechSynthesis.cancel(); player.pause();
+  stopAudio();
   speakText(i >= 0 ? spoken(script.blocks[i].text) : 'This is how I sound.', c, () => {}, i >= 0 ? prevText(i) : '');
 });
 
@@ -991,11 +1044,27 @@ function sentences(t) {
   return out;
 }
 let liveUtterances = [], playToken = 0;
+let nativeSpeak = 0;
+nativeOn.spoke = m => { const f = nativeOn['_s' + m.id]; delete nativeOn['_s' + m.id]; if (f) f(); };
+function nativeSay(text, voice, rate, volume, done) {
+  const id = ++nativeSpeak;
+  nativeOn['_s' + id] = done;
+  native('speak', { id, text, voice: voice ? voice.voiceURI : '', lang: voice ? voice.lang : lang(), rate, volume });
+}
+function blobBase64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); }); }
 function speakText(text, character, done, prev) {
   if (settings.engine === 'eleven' && settings.elKey && settings.elVoices[character]) {
     const mine = ++playToken;
-    getClip(text, character, prev || '').then(blob => {
+    getClip(text, character, prev || '').then(async blob => {
       if (mine !== playToken) return;
+      if (NATIVE) {
+        // Play the clip through the app, so it shares the audio set-up with the microphone and camera.
+        const data = await blobBase64(blob);
+        if (mine !== playToken) return;
+        nativeOn['_c' + mine] = () => { if (mine === playToken) done(); };
+        native('playClip', { id: mine, data, rate: settings.rate, volume: settings.volume });
+        return;
+      }
       if (player._url) URL.revokeObjectURL(player._url);
       player._url = URL.createObjectURL(blob);
       player.src = player._url; player.volume = settings.volume; player.playbackRate = settings.rate;
@@ -1015,9 +1084,15 @@ function speakText(text, character, done, prev) {
   }
   browserSpeak(text, character, done);
 }
-function stopAudio() { playToken++; player.pause(); player.onended = null; speechSynthesis.cancel(); }
+nativeOn.clipDone = m => { const f = nativeOn['_c' + m.id]; delete nativeOn['_c' + m.id]; if (f) f(); };
+function stopAudio() {
+  playToken++; player.pause(); player.onended = null;
+  if (NATIVE) { for (const k of Object.keys(nativeOn)) if (/^_[sc]/.test(k)) delete nativeOn[k]; native('stopSpeech'); }
+  else speechSynthesis.cancel();
+}
 function browserSpeak(text, character, done) {
   const v = voiceFor(character);
+  if (NATIVE) { if (!spoken(text)) { done(); return; } nativeSay(text, v, settings.rate, settings.volume, done); return; }
   const parts = sentences(text);
   if (!parts.length) { done(); return; }
   liveUtterances = parts.map((p, i) => {
@@ -1040,7 +1115,8 @@ function browserSpeak(text, character, done) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 // iPhone and iPad: recognition stops hearing after the first phrase and is cut off by audio playback,
 // so there it is stopped while the reader speaks and started fresh for each of your lines.
-const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Inside the iPhone app recognition is Apple's own and behaves like Chrome's, so the iPhone workarounds are off.
+const IOS = !NATIVE && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 let rec = null, recOn = false, recWanted = false, sessionText = [], priorHeard = '', baseIdx = 0, lastResultAt = 0, micBlocked = false, recWorked = false, lastRecStart = 0;
 function ensureRec() {
   if (rec || !SR) return;
@@ -1052,7 +1128,7 @@ function ensureRec() {
     sessionText = [];
     for (let i = baseIdx; i < e.results.length; i++) sessionText.push(e.results[i][0].transcript);
     rec._len = e.results.length; rec._firstLive = firstLive; recWorked = true;
-    if (run.phase === 'you') { lastResultAt = performance.now(); onHeard(); }
+    if (run.phase === 'you' && !e.frozen) { lastResultAt = performance.now(); onHeard(); }
   };
   rec.onstart = () => micState('Mic on');
   rec.onerror = e => {
@@ -1091,6 +1167,7 @@ function micState(text, err) { const m = $('mic'); m.hidden = !SR; m.textContent
 function stopRec() { recWanted = false; if (rec && recOn) { try { rec.abort(); } catch (e) {} } }
 function markLineStart() {
   // Ignore anything already final (usually the reader's own voice through the speakers).
+  if (rec && rec.freeze) rec.freeze();
   baseIdx = (rec && rec._len) || 0;
   sessionText = []; priorHeard = ''; run.carry = []; run.lineCalls = 0; run.feeding = false; hidePill();
 }
@@ -1275,8 +1352,9 @@ function feedLine(b, tok, before) {
 }
 function promptSpeak(text, done) {
   // The prompt uses a plain device voice, quieter than the reader, so it reads as a prompt rather than a line.
-  const u = new SpeechSynthesisUtterance(text);
   const v = voices.find(x => !Object.values(settings.voices).includes(x.voiceURI)) || voices[0];
+  if (NATIVE) { let fired = false; const fin = () => { if (!fired) { fired = true; done(); } }; nativeSay(text, v, Math.min(1.1, settings.rate), Math.max(0.3, settings.volume * 0.8), fin); setTimeout(fin, 1500 + text.length * 120); return; }
+  const u = new SpeechSynthesisUtterance(text);
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang();
   u.rate = Math.min(1.1, settings.rate); u.volume = Math.max(0.3, settings.volume * 0.8);
   let fired = false; const fin = () => { if (!fired) { fired = true; done(); } };
@@ -1685,10 +1763,21 @@ function pickMime() {
   const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
 }
+// In the iPhone app the camera is the app's own, drawn behind this page, which goes see-through over it.
+nativeOn.camReady = () => {
+  if ($('view-rec').hidden) { native('camStop'); return; }
+  tape.native = true; $('nocam').hidden = true;
+  document.documentElement.classList.add('nativecam');
+  $('camPick').innerHTML = '<option value="front">Front camera</option><option value="back">Back camera</option>';
+  $('camPick').value = settings.camId === 'back' ? 'back' : 'front'; $('camPick').hidden = false; $('micPick').hidden = true;
+};
+nativeOn.camError = m => { $('nocam').hidden = false; $('nocam').textContent = m.message || 'The camera did not start.'; };
+nativeOn.recSaved = m => { recBanner(m.ok ? `Take saved to Photos (${fmtTime(m.dur || 0)}).` : (m.message || 'The take could not be saved to Photos.')); if (m.ok) setTimeout(() => recBanner(''), 4000); };
 async function startCamera() {
-  if (tape.stream) return;
+  if (tape.stream || tape.native) return;
   const nocam = $('nocam');
   nocam.hidden = false; nocam.textContent = 'Starting the camera…';
+  if (NATIVE) { native('camStart', { front: settings.camId !== 'back', mirror: settings.recMirror }); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { nocam.textContent = 'This browser cannot use the camera here. Open the app in Safari or Chrome over https.'; return; }
   const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
   if (settings.camId) video.deviceId = { exact: settings.camId }; else video.facingMode = 'user';
@@ -1711,6 +1800,7 @@ async function startCamera() {
 }
 function stopCamera() {
   if (tape.recording) return;
+  if (tape.native || NATIVE) { native('camStop'); tape.native = false; document.documentElement.classList.remove('nativecam'); }
   if (tape.stream) tape.stream.getTracks().forEach(t => t.stop());
   tape.stream = null; $('cam').srcObject = null;
   if (tape.ac) { try { tape.ac.close(); } catch (e) {} tape.ac = tape.dest = tape.an = tape.micNode = tape.micTrack = null; }
@@ -1730,10 +1820,10 @@ async function listDevices() {
     fill($('micPick'), 'audioinput', settings.micId, 'Microphone');
   } catch (e) {}
 }
-$('camPick').onchange = e => { settings.camId = e.target.value; persist(); if (!tape.recording) { stopCamera(); startCamera(); } };
+$('camPick').onchange = e => { settings.camId = e.target.value; persist(); if (tape.native) { native('camStart', { front: settings.camId !== 'back', mirror: settings.recMirror }); return; } if (!tape.recording) { stopCamera(); startCamera(); } };
 $('micPick').onchange = e => { settings.micId = e.target.value; persist(); if (!tape.recording) { stopCamera(); startCamera(); } };
 $('recMirror').checked = settings.recMirror;
-$('recMirror').onchange = e => { settings.recMirror = e.target.checked; persist(); $('cam').classList.toggle('mirror', settings.recMirror); };
+$('recMirror').onchange = e => { settings.recMirror = e.target.checked; persist(); $('cam').classList.toggle('mirror', settings.recMirror); if (tape.native) native('camMirror', { on: settings.recMirror }); };
 $('cam').classList.toggle('mirror', settings.recMirror);
 $('recFromTop').checked = settings.recFromTop;
 $('recFromTop').onchange = e => { settings.recFromTop = e.target.checked; persist(); };
@@ -1757,11 +1847,11 @@ function recordTake() {
   if (tape.recording) { stopTake(); return; }
   recBanner('');
   if (!script.me) { recBanner('Pick your character on the Script tab first.'); return; }
-  if (!tape.stream) { recBanner('The camera is not on yet. Allow the camera and microphone, then try again.'); startCamera(); return; }
-  tape.mime = pickMime();
+  if (!tape.stream && !tape.native) { recBanner('The camera is not on yet. Allow the camera and microphone, then try again.'); startCamera(); return; }
+  tape.mime = tape.native ? 'native' : pickMime();
   if (tape.mime === null) { recBanner('This browser cannot record video. Use Safari on iPhone or Chrome on a computer.'); return; }
   unlockAudio();
-  recAudioSetup(); // start Web Audio on the tap itself, which iPhone requires
+  if (!tape.native) recAudioSetup(); // start Web Audio on the tap itself, which iPhone requires
   if (run.active) pause();
   if (settings.mode === 'learn') setMode('tape');
   let n = 3; const cd = $('countdown'); cd.textContent = n; cd.hidden = false;
@@ -1814,6 +1904,7 @@ async function remic() {
   } catch (e) {}
 }
 function beginTake() {
+  if (tape.native) { native('recStart'); takeStarted(); return; }
   const video = tape.stream.getVideoTracks()[0];
   const audio = recAudioSetup();
   const stream = audio ? new MediaStream([video, audio]) : tape.stream;
@@ -1835,6 +1926,9 @@ function beginTake() {
   tape.recorder.onerror = () => { if (tape.recording) stopTake(); };
   video.onended = () => { if (tape.recording) { stopTake(); recBanner('The camera was switched off part way through. What was filmed up to then is saved under Takes.'); } };
   tape.recorder.start(1000);
+  takeStarted();
+}
+function takeStarted() {
   tape.recording = true; tape.startAt = performance.now();
   $('stage').classList.add('recording'); $('recSettings').hidden = $('takesSheet').hidden = true;
   $('recBtn').classList.add('on'); $('recBtn').setAttribute('aria-label', 'Stop recording');
@@ -1853,6 +1947,7 @@ function stopTake() {
   // Hand back the microphone if it had to be fetched again during the take.
   if (tape.micTrack && tape.stream && !tape.stream.getAudioTracks().includes(tape.micTrack)) { const t = tape.micTrack; setTimeout(() => t.stop(), 1500); }
   $('recBtn').classList.remove('on'); $('recBtn').setAttribute('aria-label', 'Record a take');
+  if (tape.native) { native('recStop'); recBanner('Saving the take…'); return; }
   try { tape.recorder.state !== 'inactive' && tape.recorder.stop(); } catch (e) {}
 }
 async function saveTake(blob, dur) {
@@ -1876,6 +1971,7 @@ async function takeURL(id) {
   const u = URL.createObjectURL(blob); takeURLs.set(id, u); return u;
 }
 function renderTakes() {
+  if (NATIVE) { $('takes').innerHTML = ''; $('takesHint').textContent = 'In the app, each take goes straight into your Photos.'; $('takesBtn').textContent = 'Takes'; return; }
   const sid = script.id || 'example';
   const list = takes.filter(t => t.scriptId === sid);
   const others = takes.length - list.length;
@@ -2138,7 +2234,8 @@ const th = load('str.theme', null); if (th) document.documentElement.dataset.the
 
 // ---------- Boot ----------
 if (!SR) showBanner('This browser cannot listen for your lines. Open this page in Google Chrome for automatic cueing. Here you can still press → after each of your lines.');
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+if (NATIVE) native('voices');
+else if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 setMode(settings.mode);
 $('scriptPick').addEventListener('change', e => switchScript(e.target.value));
 renderEditor();
