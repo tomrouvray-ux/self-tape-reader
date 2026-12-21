@@ -789,7 +789,10 @@ function detectLang(blocks) {
   return best;
 }
 // The word that asks for a prompt, in each language.
-const CALL_WORDS = new Set(['line', 'lines', 'texte', 'replique', 'text', 'linea', 'texto']);
+// Words that ask for a prompt, in the script's language only: "text" is German for "line", but in an
+// English scene it's just a word ("I'll text you").
+const CALL_BY_LANG = { en: ['line', 'lines'], fr: ['texte', 'replique', 'line'], de: ['text', 'line'], es: ['linea', 'texto', 'line'] };
+function callWords() { return new Set(CALL_BY_LANG[(script.lang || 'en').slice(0, 2)] || CALL_BY_LANG.en); }
 
 // ---------- State ----------
 const EXAMPLE = {
@@ -1263,13 +1266,19 @@ function start() {
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {}); } catch (e) {}
   step();
 }
+function logIfListening(how) {
+  if (run.phase !== 'you' || !run.active) return;
+  const b = script.blocks[run.idx]; if (b && b.character === script.me) logListen(b, heardWords(), words(b.text), how);
+}
 function pause() {
+  logIfListening('nothing: you paused or stopped');
   run.active = false; run.feeding = false; haltOutput(); stopRec(); hidePill();
   try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
   setPhase('idle', 'Paused');
   renderPage();
 }
 function goTo(i) {
+  logIfListening('nothing: you moved to another line');
   const wasActive = run.active;
   haltOutput();
   run.idx = Math.max(0, Math.min(i, script.blocks.length));
@@ -1331,7 +1340,7 @@ function listen(b, tok) {
     // "Line!": the last word heard is a call for a prompt, and it isn't the next word of the line itself.
     if (settings.callLine) {
       const raw = rawHeard(), last = raw[raw.length - 1];
-      if (last && CALL_WORDS.has(last) && lastResultAt && now - lastResultAt > 450) {
+      if (last && callWords().has(last) && lastResultAt && now - lastResultAt > 450) {
         const before = run.carry.concat(raw.slice(0, -1));
         const r0 = align(expected, before);
         let reached = 0; for (const o of r0.ops) if (o.kind === 'ok') reached = o.ei + 1;
@@ -1347,7 +1356,11 @@ function listen(b, tok) {
     for (const o of res.ops) if (o.kind === 'ok') lastEi = o.ei;
     const reachedEnd = n <= 3 || lastEi >= n - 2 || tailMatch(expected, heard);
     let done = false;
-    if (heard.length && silence > ep && reachedEnd && (n <= 3 || coverage >= settings.threshold)) done = true;
+    // Short lines: one misheard word is a big share ("I texture about it" for "I text you about it"),
+    // so having heard the ending and about as many words as the line has is enough.
+    const shortOk = n <= 8 && heard.length >= n * 0.6 && coverage >= 0.35;
+    if (heard.length && silence > ep && reachedEnd && (n <= 3 || coverage >= settings.threshold || shortOk)) done = true;
+    if (heard.length && silence > 3 && reachedEnd) done = true;
     // Safety nets if recognition mangles the last words: most of the line and a clear pause,
     // or some of it and a long silence.
     if (heard.length && silence > ep + 1.2 && coverage >= 0.75) done = true;
@@ -1387,6 +1400,7 @@ function feedLine(b, tok, before) {
   const sameSpot = run.lastFeedAt === at && run.lastFeedIdx === run.idx;
   const count = sameSpot ? 8 : 4;
   const prompt = ws.slice(at, at + count).join(' ').replace(/[,;:—–-]+$/, '');
+  logListen(b, before, expected, 'gave a prompt: ' + ws.slice(at, at + count).join(' '));
   run.lastFeedAt = at; run.lastFeedIdx = run.idx;
   run.lineCalls++; run.hintLevel = Math.max(run.hintLevel, 1);
   run.carry = expected.slice(0, reached);
@@ -1733,7 +1747,7 @@ $('sendCopy').onclick = async () => {
 // What it heard on your recent lines, to paste into a message when a cue goes wrong.
 document.querySelectorAll('[data-copylog]').forEach(btn => btn.onclick = async () => {
   const log = load('str.listenLog', []);
-  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
+  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : e.app === 'iPhone app' ? ' | no mic level' : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
