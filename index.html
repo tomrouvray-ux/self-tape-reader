@@ -495,6 +495,8 @@ body.recmode .top, body.recmode .dock { display: none !important; }
 const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.reader);
 const nativeOn = {};
 function native(cmd, data) { try { window.webkit.messageHandlers.reader.postMessage(Object.assign({ cmd }, data || {})); } catch (e) {} }
+let nativeBuild = 0;
+const nstat = { results: 0, errors: [] };
 window.__nativeEmit = m => { const h = nativeOn[m && m.type]; if (h) h(m); };
 if (NATIVE) {
   document.documentElement.classList.add('native');
@@ -518,8 +520,14 @@ if (NATIVE) {
     // A phrase closed at a pause is not new speech, so it is flagged and doesn't reset the silence timer.
     fire(frozen) { if (this.onresult) this.onresult({ results: this.results, frozen: !!frozen }); }
     take(m) {
-      if (m.i !== this.nIdx) { this.freeze(); this.nIdx = m.i; this.skip = 0; }
-      const ws = (m.text.match(/\S+/g) || []).slice(this.skip);
+      if (m.i !== this.nIdx) { this.freeze(); this.nIdx = m.i; this.skip = 0; this.prev = []; }
+      const all = m.text.match(/\S+/g) || [];
+      // After a pause Apple sometimes starts its transcript again from scratch, within the same recognition.
+      // Counting words already used would then skip everything new, and nothing would be heard again.
+      const p = this.prev || [], head = a => a.slice(0, 3).join(' ').toLowerCase();
+      if (this.skip && (all.length < this.skip || (p.length >= 3 && all.length >= 3 && all.length < p.length && head(all) !== head(p)))) { this.freeze(); this.skip = 0; }
+      this.prev = all;
+      const ws = all.slice(this.skip);
       let last = this.results[this.results.length - 1];
       if (!last || last.isFinal) { if (!ws.length) return; last = [{ transcript: '' }]; last.isFinal = false; this.results.push(last); }
       last[0] = { transcript: ws.join(' ') };
@@ -530,7 +538,7 @@ if (NATIVE) {
     }
   }
   nativeOn.srStart = m => { if (srCur && srCur.id === m.id && srCur.onstart) srCur.onstart(); };
-  nativeOn.srResult = m => { if (srCur && srCur.id === m.id) srCur.take(m); };
+  nativeOn.srResult = m => { nstat.results++; if (srCur && srCur.id === m.id) srCur.take(m); };
   nativeOn.srEnd = m => { if (srCur && srCur.id === m.id && srCur.onend) srCur.onend(); };
   // Talking or not, from the microphone level, so a pause can still cue the reader when words are misheard.
   nativeOn.voice = m => {
@@ -539,7 +547,9 @@ if (NATIVE) {
     if (m.on && !nvoice.on) { nvoice.on = true; nvoice.since = now; }
     else if (!m.on && nvoice.on) { nvoice.on = false; nvoice.ms += now - nvoice.since; nvoice.lastOff = now; }
   };
-  nativeOn.srError = m => { if (srCur && srCur.id === m.id && srCur.onerror) srCur.onerror({ error: m.error }); };
+  nativeOn.srNote = m => { nstat.errors.push(m.error); };
+  nativeOn.app = m => { nativeBuild = m.build || 0; };
+  nativeOn.srError = m => { nstat.errors.push(m.error); if (srCur && srCur.id === m.id && srCur.onerror) srCur.onerror({ error: m.error }); };
   window.SpeechRecognition = NativeSR;
 }
 </script>
@@ -1183,7 +1193,7 @@ function stopRec() { recWanted = false; if (rec && recOn) { try { rec.abort(); }
 const nvoice = { seen: false, on: false, since: 0, ms: 0, lastOff: 0 };
 function voicedSec(now) { return (nvoice.ms + (nvoice.on ? now - Math.max(nvoice.since, run.lineStartAt) : 0)) / 1000; }
 function markLineStart() {
-  nvoice.ms = 0; nvoice.lastOff = 0; if (nvoice.on) nvoice.since = performance.now();
+  nvoice.ms = 0; nvoice.lastOff = 0; nstat.results = 0; nstat.errors = []; if (nvoice.on) nvoice.since = performance.now();
   // Ignore anything already final (usually the reader's own voice through the speakers).
   if (rec && rec.freeze) rec.freeze();
   baseIdx = (rec && rec._len) || 0;
@@ -1478,7 +1488,7 @@ function logListen(b, heard, expected, how) {
     const now = performance.now(), log = load('str.listenLog', []);
     log.push({ at: new Date().toISOString().slice(0, 19), line: spoken(b.text).slice(0, 140), heard: heardText().slice(-200),
       cov: Math.round(align(expected, heard).coverage * 100), secs: Math.round((now - run.lineStartAt) / 100) / 10,
-      voiced: NATIVE && nvoice.seen ? Math.round(voicedSec(now) * 10) / 10 : null, how, app: NATIVE ? 'iPhone app' : IOS ? 'iPhone browser' : 'browser' });
+      voiced: NATIVE && nvoice.seen ? Math.round(voicedSec(now) * 10) / 10 : null, how, app: NATIVE ? 'iPhone app (build ' + (nativeBuild || 'old') + ')' + (nstat.results || nstat.errors.length ? `, ${nstat.results} results${nstat.errors.length ? ', errors ' + nstat.errors.join(' ') : ''}` : ', no results') : IOS ? 'iPhone browser' : 'browser' });
     save('str.listenLog', log.slice(-60));
   } catch (e) {}
 }
@@ -1721,7 +1731,7 @@ $('sendCopy').onclick = async () => {
 // What it heard on your recent lines, to paste into a message when a cue goes wrong.
 document.querySelectorAll('[data-copylog]').forEach(btn => btn.onclick = async () => {
   const log = load('str.listenLog', []);
-  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : e.app === 'iPhone app' ? ' | no mic level' : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
+  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : /^iPhone app/.test(e.app) ? ' | no mic level' : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
@@ -1862,7 +1872,7 @@ nativeOn.takeError = m => { $('takesHint').textContent = m.message || 'That take
 nativeOn.recSaved = m => {
   if (!m.ok) { recBanner(m.message || 'The take could not be saved.'); return; }
   // An iPhone app from before takes were kept in the app saves straight to Photos and sends no file.
-  if (!m.file) { recBanner('Saved to Photos. To keep takes here so you can watch them first, plug in the iPhone and press Run in Xcode to update the app.'); return; }
+  if (!m.file) { recBanner('Saved to Photos. This is still the old iPhone app: open the newest SelfTapeReader folder in Xcode and press Run, and takes will stay here to watch first.'); return; }
   recBanner('');
   const sid = script.id || 'example';
   const n = takes.filter(t => t.scriptId === sid).reduce((x, t) => Math.max(x, t.n || 0), 0) + 1;

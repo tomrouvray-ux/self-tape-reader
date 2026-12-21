@@ -23,6 +23,13 @@ It costs nothing. You put it on your own iPhone from your Mac with your normal A
 7. **Trust yourself on the iPhone.** The first time, the iPhone says *Untrusted Developer*. Go to **Settings → General → VPN & Device Management**, tap your Apple ID and tap **Trust**. Open the app again.
 8. Allow the microphone, speech recognition and camera when the app asks.
 
+## Updating the iPhone app
+
+When the iPhone part changes, Xcode needs the new files: pressing Run on the folder you already have reinstalls the old version.
+1. Download the new **SelfTapeReader-iPhone.zip** and unzip it.
+2. In Xcode, close the old project (File → Close Window), then File → Open the new **SelfTapeReader.swiftpm**. Pick your Apple ID under Signing & Capabilities if it asks.
+3. Press **▶ Run**. The listening log then shows "build 4" or later.
+
 ## Every 7 days
 
 When the app stops opening, plug the iPhone in, open **SelfTapeReader.swiftpm** in Xcode and press **▶ Run** again. Your scripts, settings and audition log stay where they were.

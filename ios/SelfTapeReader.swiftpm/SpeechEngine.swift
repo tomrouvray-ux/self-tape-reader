@@ -186,7 +186,9 @@ final class SpeechEngine {
                     self.emit(["type": "srResult", "id": myId, "i": myIndex,
                                "text": result.bestTranscription.formattedString, "final": result.isFinal])
                     if result.isFinal { self.next(after: 0) }
-                } else if error != nil {
+                } else if let error {
+                    let ns = error as NSError
+                    self.emit(["type": "srNote", "id": myId, "error": "\(ns.domain.split(separator: ".").last ?? "")#\(ns.code)"])
                     if !heardAny && Date().timeIntervalSince(began) < 2 { self.quickFailures += 1 }
                     // Recognition gave up (silence, time limit, a hiccup): start a fresh one and carry on.
                     self.next(after: 0.25)

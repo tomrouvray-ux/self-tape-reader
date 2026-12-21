@@ -131,6 +131,13 @@ final class ReaderViewController: UIViewController, WKScriptMessageHandler, WKNa
         }
     }
 
+    /// Which iPhone app build is running, so the page can show it in the listening log.
+    static let build = 4
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        emit(["type": "app", "build": Self.build])
+    }
+
     // MARK: Links and downloads
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
