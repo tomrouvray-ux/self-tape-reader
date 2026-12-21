@@ -32,6 +32,62 @@ final class SpeechEngine {
 
     init(emit: @escaping ([String: Any]) -> Void) { self.emit = emit }
 
+    // MARK: Voice detection
+    // Tells the page when you start and stop talking, from the microphone level, so the reader can still
+    // come in on a pause when recognition mishears or misses words. Runs on the audio thread.
+    private var floorDb: Float = -60
+    private var voiceOn = false
+    private var loudRun = 0.0, quietRun = 0.0
+
+    private func level(_ db: Float, seconds: Double) {
+        guard db.isFinite else { return }
+        let loud = db > max(floorDb + 14, -48)
+        // Background noise level: falls quickly, and rises slowly only while you're not talking.
+        if db < floorDb { floorDb = max(db, floorDb - 1.5) } else if !loud { floorDb = min(floorDb + 0.05, -25) }
+        if loud { loudRun += seconds; quietRun = 0 } else { quietRun += seconds; loudRun = 0 }
+        if !voiceOn && loudRun >= 0.12 { voiceOn = true; send(true) }
+        else if voiceOn && quietRun >= 0.35 { voiceOn = false; send(false) }
+    }
+
+    private func send(_ on: Bool) {
+        let id = currentId
+        DispatchQueue.main.async { [weak self] in self?.emit(["type": "voice", "id": id, "on": on]) }
+    }
+
+    private func level(of buffer: AVAudioPCMBuffer) {
+        guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+        let n = Int(buffer.frameLength)
+        var sum: Float = 0
+        for i in 0..<n { sum += ch[0][i] * ch[0][i] }
+        level(20 * log10(sqrt(sum / Float(n)) + 1e-9), seconds: Double(n) / buffer.format.sampleRate)
+    }
+
+    private func level(of sampleBuffer: CMSampleBuffer) {
+        guard let fmt = CMSampleBufferGetFormatDescription(sampleBuffer),
+              let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fmt)?.pointee,
+              let block = CMSampleBufferGetDataBuffer(sampleBuffer) else { return }
+        var length = 0
+        var ptr: UnsafeMutablePointer<CChar>?
+        guard CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: &length, totalLengthOut: nil,
+                                          dataPointerOut: &ptr) == noErr, let ptr, length > 0 else { return }
+        let frames = CMSampleBufferGetNumSamples(sampleBuffer)
+        guard frames > 0, asbd.mSampleRate > 0 else { return }
+        var sum: Double = 0, count = 0
+        if asbd.mFormatFlags & kAudioFormatFlagIsFloat != 0 && asbd.mBitsPerChannel == 32 {
+            ptr.withMemoryRebound(to: Float.self, capacity: length / 4) { p in
+                for i in 0..<(length / 4) { sum += Double(p[i] * p[i]) }
+                count = length / 4
+            }
+        } else if asbd.mBitsPerChannel == 16 {
+            ptr.withMemoryRebound(to: Int16.self, capacity: length / 2) { p in
+                for i in 0..<(length / 2) { let v = Double(p[i]) / 32768; sum += v * v }
+                count = length / 2
+            }
+        } else { return }
+        guard count > 0 else { return }
+        level(Float(20 * log10(sqrt(sum / Double(count)) + 1e-9)), seconds: Double(frames) / asbd.mSampleRate)
+    }
+
     func start(id: Int, language: String) {
         endTask()
         hints = []
@@ -97,6 +153,7 @@ final class SpeechEngine {
     func append(_ sampleBuffer: CMSampleBuffer) {
         lock.lock(); let req = request; lock.unlock()
         req?.appendAudioSampleBuffer(sampleBuffer)
+        if wanted { level(of: sampleBuffer) }
     }
 
     // MARK: Private
@@ -162,6 +219,7 @@ final class SpeechEngine {
             guard let self else { return }
             self.lock.lock(); let req = self.request; self.lock.unlock()
             req?.append(buffer)
+            if self.wanted { self.level(of: buffer) }
         }
         engine.prepare()
         do {

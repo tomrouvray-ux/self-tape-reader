@@ -362,7 +362,8 @@ body.recmode .top, body.recmode .dock { display: none !important; }
           <label class="check"><input type="checkbox" id="callLine"> Say &ldquo;line&rdquo; to get a prompt</label>
           <div class="field"><label for="cueMode">Cue the reader</label><select id="cueMode" data-cue-mode>
             <option value="auto">Automatic (pauses on iPhone, words elsewhere)</option><option value="words">When it hears the end of my line</option><option value="pause">When I stop talking</option></select></div>
-          <p class="hint">It waits until it has heard the last words of your line, so you can take a beat mid-speech. If you change the ending or it mishears, it comes in after 6 seconds of silence, or press → (Next) to cue it yourself.</p>
+          <p class="hint">It waits until it has heard the last words of your line, so you can take a beat mid-speech. If you change the ending or it mishears, it comes in after a few seconds of silence, or press → (Next) to cue it yourself.</p>
+          <button class="btn small" data-copylog>Copy listening log</button>
         </div>
         <div class="panel">
           <h2>Keys</h2>
@@ -394,6 +395,7 @@ body.recmode .top, body.recmode .dock { display: none !important; }
         <label class="check"><input type="checkbox" id="recFromTop"> Start from the top</label>
         <div class="field"><label for="cueMode2">Cue the reader</label><select id="cueMode2" data-cue-mode>
           <option value="auto">Automatic (pauses on iPhone, words elsewhere)</option><option value="words">When it hears the end of my line</option><option value="pause">When I stop talking</option></select></div>
+        <button class="btn small" data-copylog>Copy listening log</button>
         <p class="hint" id="recHint">Press record: a 3-second countdown, then the reader starts the scene and recording stops a moment after the last line. Hold the phone sideways for a landscape tape. Keep the reader volume low so casting hears you first. The preview fills the screen, so its edges may be trimmed a little; the take keeps the full frame.</p>
       </div>
       <div class="sheet takesheet" id="takesSheet" hidden>
@@ -538,6 +540,13 @@ if (NATIVE) {
   nativeOn.srStart = m => { if (srCur && srCur.id === m.id && srCur.onstart) srCur.onstart(); };
   nativeOn.srResult = m => { if (srCur && srCur.id === m.id) srCur.take(m); };
   nativeOn.srEnd = m => { if (srCur && srCur.id === m.id && srCur.onend) srCur.onend(); };
+  // Talking or not, from the microphone level, so a pause can still cue the reader when words are misheard.
+  nativeOn.voice = m => {
+    const now = performance.now();
+    nvoice.seen = true;
+    if (m.on && !nvoice.on) { nvoice.on = true; nvoice.since = now; }
+    else if (!m.on && nvoice.on) { nvoice.on = false; nvoice.ms += now - nvoice.since; nvoice.lastOff = now; }
+  };
   nativeOn.srError = m => { if (srCur && srCur.id === m.id && srCur.onerror) srCur.onerror({ error: m.error }); };
   window.SpeechRecognition = NativeSR;
 }
@@ -1194,7 +1203,10 @@ function freshRec() {
 }
 function micState(text, err) { const m = $('mic'); m.hidden = !SR; m.textContent = text; m.classList.toggle('err', !!err); }
 function stopRec() { recWanted = false; if (rec && recOn) { try { rec.abort(); } catch (e) {} } }
+const nvoice = { seen: false, on: false, since: 0, ms: 0, lastOff: 0 };
+function voicedSec(now) { return (nvoice.ms + (nvoice.on ? now - Math.max(nvoice.since, run.lineStartAt) : 0)) / 1000; }
 function markLineStart() {
+  nvoice.ms = 0; nvoice.lastOff = 0; if (nvoice.on) nvoice.since = performance.now();
   // Ignore anything already final (usually the reader's own voice through the speakers).
   if (rec && rec.freeze) rec.freeze();
   baseIdx = (rec && rec._len) || 0;
@@ -1340,7 +1352,17 @@ function listen(b, tok) {
     // or some of it and a long silence.
     if (heard.length && silence > ep + 1.2 && coverage >= 0.75) done = true;
     if (heard.length && silence > 4 && coverage >= 0.5) done = true;
-    if (done) { completeMine(b, heard, expected); return; }
+    let how = done ? 'words' : '';
+    // In the iPhone app, the microphone level is a last resort: you've clearly spoken and stopped,
+    // but recognition caught far fewer words than you said, or nothing it heard has moved for a while.
+    if (!done && NATIVE && nvoice.seen && !nvoice.on && nvoice.lastOff > run.lineStartAt) {
+      const v = voicedSec(now), quiet = (now - nvoice.lastOff) / 1000;
+      if (v >= Math.max(0.6, n * 0.15)) {
+        if (quiet > ep + 1.5 && heard.length < 0.5 * v / 0.3) { done = true; how = 'pause, few words heard'; }
+        else if (quiet > 4.5) { done = true; how = 'long pause'; }
+      }
+    }
+    if (done) { logListen(b, heard, expected, how); completeMine(b, heard, expected); return; }
     // Learn mode prompts
     if (settings.mode === 'learn') {
       const quiet = (now - Math.max(run.lastHintAt, lastResultAt || run.lineStartAt)) / 1000;
@@ -1462,6 +1484,16 @@ function listenByPause(b, tok) {
 
 function onHeard() { if (settings.showHeard || settings.mode === 'learn') renderCurrent(); }
 
+// A short record of what was heard on each of your lines, so a missed cue can be traced afterwards.
+function logListen(b, heard, expected, how) {
+  try {
+    const now = performance.now(), log = load('str.listenLog', []);
+    log.push({ at: new Date().toISOString().slice(0, 19), line: spoken(b.text).slice(0, 140), heard: heardText().slice(-200),
+      cov: Math.round(align(expected, heard).coverage * 100), secs: Math.round((now - run.lineStartAt) / 100) / 10,
+      voiced: NATIVE && nvoice.seen ? Math.round(voicedSec(now) * 10) / 10 : null, how, app: NATIVE ? 'iPhone app' : IOS ? 'iPhone browser' : 'browser' });
+    save('str.listenLog', log.slice(-60));
+  } catch (e) {}
+}
 function completeMine(b, heard, expected) {
   clearInterval(run.timer); run.timer = null;
   const res = align(expected, heard || heardWords());
@@ -1698,6 +1730,17 @@ $('sendCopy').onclick = async () => {
   }
 };
 // Delete the current script (and its takes) from this device. Asks once more before doing it.
+// What it heard on your recent lines, to paste into a message when a cue goes wrong.
+document.querySelectorAll('[data-copylog]').forEach(btn => btn.onclick = async () => {
+  const log = load('str.listenLog', []);
+  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+  }
+  const old = btn.textContent; btn.textContent = ok ? 'Copied. Paste it in a message' : 'Could not copy'; setTimeout(() => { btn.textContent = old; }, 2500);
+});
 $('delScript').onclick = () => {
   const btn = $('delScript');
   if (script.example) { $('importMsg').textContent = 'The example scene cannot be deleted. It goes away once you import your own.'; return; }
@@ -2268,7 +2311,7 @@ const topBar = document.querySelector('.top');
 const setTopH = () => document.documentElement.style.setProperty('--top-h', topBar.offsetHeight + 'px');
 setTopH(); if (window.ResizeObserver) new ResizeObserver(setTopH).observe(topBar);
 function next() {
-  if (run.phase === 'you' && run.active) { const b = script.blocks[run.idx]; completeMine(b, heardWords(), words(b.text)); return; }
+  if (run.phase === 'you' && run.active) { const b = script.blocks[run.idx]; logListen(b, heardWords(), words(b.text), 'you cued it'); completeMine(b, heardWords(), words(b.text)); return; }
   goTo(run.idx + 1);
 }
 $('resetBtn').onclick = () => {
