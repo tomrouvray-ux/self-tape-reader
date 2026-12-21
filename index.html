@@ -297,14 +297,6 @@ body.recmode .top, body.recmode .dock { display: none !important; }
           <p class="hint" style="margin-top:10px">The reader takes every other part.</p>
         </div>
         <div class="panel">
-          <h2>Language</h2>
-          <select id="langPick" aria-label="Language of the scene" style="width:100%">
-            <option value="en-GB">English (UK)</option><option value="en-US">English (US)</option>
-            <option value="fr-FR">French</option><option value="de-DE">German</option><option value="es-ES">Spanish</option>
-          </select>
-          <p class="hint" style="margin-top:8px">Set from the sides when you import them. The reader speaks and listens in this language.</p>
-        </div>
-        <div class="panel">
           <h2>Reader voices</h2>
           <div class="seg" role="group" aria-label="Voice source" style="margin-bottom:12px">
             <button id="engBrowser" aria-pressed="true">Browser (free)</button>
@@ -770,26 +762,11 @@ function align(expected, heard) {
 
 
 
-// Guess the language of a scene from its commonest small words.
-const STOP = {
-  'en-GB': 'the and you i to is it that what of a in me my your this was dont not',
-  'fr-FR': 'le la les et je tu vous est pas que une des ce ne qui mais suis avec pour moi',
-  'de-DE': 'der die das und ich du nicht ist sie ein eine zu es wir mit mich dich auf was',
-  'es-ES': 'el los las y que no es yo tu un una por pero esta con para me te lo se'
-};
-function detectLang(blocks) {
-  const text = typeof blocks === 'string' ? blocks : blocks.filter(b => b.type === 'line').map(b => b.text).join(' ');
-  const ws = words(text).slice(0, 2000);
-  let best = 'en-GB', bestN = 0;
-  for (const [lang, list] of Object.entries(STOP)) {
-    const set = new Set(list.split(' '));
-    const n = ws.filter(w => set.has(w)).length;
-    if (n > bestN * 1.15) { best = lang; bestN = n; }
-  }
-  return best;
-}
-// The word that asks for a prompt, in each language.
-const CALL_WORDS = new Set(['line', 'lines', 'texte', 'replique', 'text', 'linea', 'texto']);
+// English only: every script is read and heard in UK English.
+function detectLang() { return 'en-GB'; }
+// The words that ask for a prompt.
+const CALL_WORDS = new Set(['line', 'lines']);
+function callWords() { return CALL_WORDS; }
 
 // ---------- State ----------
 const EXAMPLE = {
@@ -822,7 +799,7 @@ let recent = load('str.recent', null) || (script.example ? [] : [script]);
 let settings = Object.assign({}, DEFAULTS, load('str.settings', {}));
 if (settings.v !== 2) { settings.endPause = Math.max(1, settings.endPause); settings.v = 2; }
 const $ = id => document.getElementById(id);
-const lang = () => script.lang || 'en-GB';
+const lang = () => 'en-GB';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function characters() {
@@ -1053,7 +1030,7 @@ function renderVoices() {
   box.innerHTML = others.map(c => `<div class="voice-row"><span class="lbl">${esc(c)}</span>
     <select data-c="${esc(c)}" aria-label="Voice for ${esc(c)}">${voices.map(v => `<option value="${esc(v.voiceURI)}"${settings.voices[c] === v.voiceURI ? ' selected' : ''}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, ''))} · ${esc(v.lang)}</option>`).join('')}</select>
     <button class="btn small" data-test="${esc(c)}">Test</button></div>`).join('') || '<p class="hint">Pick your character first.</p>';
-  const langName = $('langPick').selectedOptions[0] ? $('langPick').selectedOptions[0].textContent.replace(/ \(.*\)/, '') : 'English';
+  const langName = 'English';
   $('voiceHint').textContent = !voices.some(v => v.lang.slice(0, 2).toLowerCase() === lang().slice(0, 2)) ? `This device has no ${langName} voices, so English ones are used. Add one in System Settings, Accessibility, Spoken Content, or use ElevenLabs.` :
     voices.some(v => /premium|enhanced|natural/i.test(v.name)) ? '' :
     NATIVE ? `For more natural voices, download an Enhanced or Premium ${langName} voice in the iPhone's Settings, Accessibility, Spoken Content, Voices, then reopen the app.` :
@@ -1263,13 +1240,19 @@ function start() {
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {}); } catch (e) {}
   step();
 }
+function logIfListening(how) {
+  if (run.phase !== 'you' || !run.active) return;
+  const b = script.blocks[run.idx]; if (b && b.character === script.me) logListen(b, heardWords(), words(b.text), how);
+}
 function pause() {
+  logIfListening('nothing: you paused or stopped');
   run.active = false; run.feeding = false; haltOutput(); stopRec(); hidePill();
   try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
   setPhase('idle', 'Paused');
   renderPage();
 }
 function goTo(i) {
+  logIfListening('nothing: you moved to another line');
   const wasActive = run.active;
   haltOutput();
   run.idx = Math.max(0, Math.min(i, script.blocks.length));
@@ -1331,7 +1314,7 @@ function listen(b, tok) {
     // "Line!": the last word heard is a call for a prompt, and it isn't the next word of the line itself.
     if (settings.callLine) {
       const raw = rawHeard(), last = raw[raw.length - 1];
-      if (last && CALL_WORDS.has(last) && lastResultAt && now - lastResultAt > 450) {
+      if (last && callWords().has(last) && lastResultAt && now - lastResultAt > 450) {
         const before = run.carry.concat(raw.slice(0, -1));
         const r0 = align(expected, before);
         let reached = 0; for (const o of r0.ops) if (o.kind === 'ok') reached = o.ei + 1;
@@ -1347,7 +1330,11 @@ function listen(b, tok) {
     for (const o of res.ops) if (o.kind === 'ok') lastEi = o.ei;
     const reachedEnd = n <= 3 || lastEi >= n - 2 || tailMatch(expected, heard);
     let done = false;
-    if (heard.length && silence > ep && reachedEnd && (n <= 3 || coverage >= settings.threshold)) done = true;
+    // Short lines: one misheard word is a big share ("I texture about it" for "I text you about it"),
+    // so having heard the ending and about as many words as the line has is enough.
+    const shortOk = n <= 8 && heard.length >= n * 0.6 && coverage >= 0.35;
+    if (heard.length && silence > ep && reachedEnd && (n <= 3 || coverage >= settings.threshold || shortOk)) done = true;
+    if (heard.length && silence > 3 && reachedEnd) done = true;
     // Safety nets if recognition mangles the last words: most of the line and a clear pause,
     // or some of it and a long silence.
     if (heard.length && silence > ep + 1.2 && coverage >= 0.75) done = true;
@@ -1387,6 +1374,7 @@ function feedLine(b, tok, before) {
   const sameSpot = run.lastFeedAt === at && run.lastFeedIdx === run.idx;
   const count = sameSpot ? 8 : 4;
   const prompt = ws.slice(at, at + count).join(' ').replace(/[,;:—–-]+$/, '');
+  logListen(b, before, expected, 'gave a prompt: ' + ws.slice(at, at + count).join(' '));
   run.lastFeedAt = at; run.lastFeedIdx = run.idx;
   run.lineCalls++; run.hintLevel = Math.max(run.hintLevel, 1);
   run.carry = expected.slice(0, reached);
@@ -1689,7 +1677,7 @@ function useBlocks(blocks, title) {
   run.results = {}; run.idx = firstPlayable(0);
   assignVoices(); assignEl(); persist(); renderEditor(); renderVoices(); renderPage();
   applyLang();
-  $('importMsg').textContent = `Found ${blocks.filter(b => b.type === 'line').length} lines for ${chars.length} characters${script.lang.startsWith('en') ? '' : ' in ' + $('langPick').selectedOptions[0].textContent}. Check the list below and pick your character.`;
+  $('importMsg').textContent = `Found ${blocks.filter(b => b.type === 'line').length} lines for ${chars.length} characters. Check the list below and pick your character.`;
 }
 
 // ---------- Moving a script between devices ----------
@@ -1733,7 +1721,7 @@ $('sendCopy').onclick = async () => {
 // What it heard on your recent lines, to paste into a message when a cue goes wrong.
 document.querySelectorAll('[data-copylog]').forEach(btn => btn.onclick = async () => {
   const log = load('str.listenLog', []);
-  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
+  const text = log.length ? log.map(e => `${e.at} | ${e.app} | cued by: ${e.how} after ${e.secs}s | ${e.cov}% of words${e.voiced != null ? ` | talking ${e.voiced}s` : e.app === 'iPhone app' ? ' | no mic level' : ''}\n  LINE: ${e.line}\n  HEARD: ${e.heard || '(nothing)'}`).join('\n') : 'No lines heard yet.';
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
@@ -1774,7 +1762,6 @@ $('sendFile').onclick = () => {
 };
 
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-const OCR_LANG = { en: 'eng', fr: 'fra', de: 'deu', es: 'spa' };
 function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('the text reader did not load')); document.head.appendChild(el); });
 }
@@ -1823,9 +1810,6 @@ async function importPDF(file) {
       // A scan: read the page images instead. The text reader is fetched the first time it's needed.
       try {
         lines = await ocrPDF(pdf, msg);
-        // Read in English first; if the scene turns out to be in another language, read it again in that one.
-        const guess = detectLang(lines.map(l => l.text).join(' '));
-        if (!guess.startsWith('en')) lines = await ocrPDF(pdf, msg, OCR_LANG[guess.slice(0, 2)]);
       }
       catch (e) { msg.textContent = 'This PDF is a scan and the text reader could not run (' + (e.message || e) + '). Check your internet connection, or use Paste text instead.'; return; }
       if (lines.length < 3) { msg.textContent = 'Could not read any text in this scan. A sharper scan works best, or use Paste text instead.'; return; }
@@ -1874,8 +1858,11 @@ nativeOn.camReady = () => {
 };
 nativeOn.camError = m => { $('nocam').hidden = false; $('nocam').textContent = m.message || 'The camera did not start.'; };
 // In the app, takes are kept as files by the app; the page keeps the list (with a small picture of each).
+nativeOn.takeError = m => { $('takesHint').textContent = m.message || 'That take could not be opened.'; };
 nativeOn.recSaved = m => {
   if (!m.ok) { recBanner(m.message || 'The take could not be saved.'); return; }
+  // An iPhone app from before takes were kept in the app saves straight to Photos and sends no file.
+  if (!m.file) { recBanner('Saved to Photos. To keep takes here so you can watch them first, plug in the iPhone and press Run in Xcode to update the app.'); return; }
   recBanner('');
   const sid = script.id || 'example';
   const n = takes.filter(t => t.scriptId === sid).reduce((x, t) => Math.max(x, t.n || 0), 0) + 1;
@@ -2099,6 +2086,7 @@ $('takes').addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const id = btn.closest('[data-id]').dataset.id, t = takes.find(x => x.id === id); if (!t) return;
   const act = btn.dataset.act;
+  if (NATIVE && !t.file && act !== 'best' && act !== 'del') { $('takesHint').textContent = 'This take went straight to Photos, so watch it there. Press Run in Xcode to update the app and new takes will stay here.'; return; }
   if (t.file && act !== 'best') {
     if (act === 'play') native('takePlay', { file: t.file });
     else if (act === 'save') native('takeShare', { file: t.file, name: takeName(t) });
@@ -2283,11 +2271,9 @@ $('tab-rec').onclick = () => showView('rec');
 $('tab-aud').onclick = () => showView('aud');
 $('lineBtn').onclick = () => { if (run.active && run.phase === 'you' && !run.feeding) feedLine(script.blocks[run.idx], run.token); };
 function applyLang() {
-  $('langPick').value = lang();
   pickVoicePool(); assignVoices(); renderVoices();
   if (rec && !run.active) freshRec();
 }
-$('langPick').onchange = e => { script.lang = e.target.value; persist(); applyLang(); };
 $('playBtn').onclick = () => run.active ? pause() : start();
 $('nextBtn').onclick = next;
 $('backBtn').onclick = () => goTo(prevPlayable(run.idx));

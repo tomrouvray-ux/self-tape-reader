@@ -111,7 +111,7 @@ final class ReaderViewController: UIViewController, WKScriptMessageHandler, WKNa
         case "recStop":
             camera.stopRecording()
         case "takePlay":
-            Takes.play(body["file"] as? String ?? "", from: self)
+            Takes.play(body["file"] as? String ?? "", from: self) { [weak self] in self?.emit($0) }
         case "takeShare":
             Takes.share(body["file"] as? String ?? "", name: body["name"] as? String ?? "", from: self)
         case "takeDelete":

@@ -5,7 +5,6 @@ A reader for self-tapes and line learning. Upload your sides as a PDF, pick your
 ## Features
 
 - Reads screenplay-format PDFs in the browser, including scanned sides (the scan is read on your device the first time it's needed). Nothing is uploaded.
-- English, French, German and Spanish. The language is picked up from the sides and can be changed on the Script tab.
 - Free browser voices, or ElevenLabs voices with your own API key. Each ElevenLabs line is generated once and saved on your device.
 - Say "line" (or press L, or the Line button) when you blank, and the reader feeds you the next few words. Ask again at the same spot for a longer prompt.
 - Tape mode for filming, and a Learn lines mode that hides your lines, prompts you when you stall and shows which words you dropped or changed.

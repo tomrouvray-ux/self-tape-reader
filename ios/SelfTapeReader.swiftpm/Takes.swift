@@ -42,11 +42,16 @@ enum Takes {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
     }
 
-    static func play(_ file: String, from vc: UIViewController) {
-        guard let url = url(file) else { return }
+    static func play(_ file: String, from vc: UIViewController, emit: ([String: Any]) -> Void) {
+        guard let url = url(file) else { return emit(["type": "takeError", "message": "That take's video is missing from the iPhone."]) }
+        AudioSetup.configure()
         let player = AVPlayerViewController()
         player.player = AVPlayer(url: url)
-        vc.present(player, animated: true) { player.player?.play() }
+        player.modalPresentationStyle = .fullScreen
+        // Present from whatever is on top, so an open sheet doesn't block it.
+        var top = vc
+        while let shown = top.presentedViewController { top = shown }
+        top.present(player, animated: true) { player.player?.play() }
     }
 
     /// The share sheet: Save Video puts it in Photos; Files, Mail and AirDrop work too.
